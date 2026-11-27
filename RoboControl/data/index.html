@@ -282,7 +282,7 @@
         </div>
       </header>
 
-      <!-- Здесь располагаются два джойстика для управления движением и поворотом. -->
+      <!-- Здесь располагаются два джойстика для управления движением и поворотом -->
       <section class="console">
         <div>
           <div class="joystick-label">Move</div>
@@ -299,6 +299,7 @@
           </div>
         </div>
 
+        <!-- Джойстик для поворота -->
         <div>
           <div class="joystick-label">Rotate</div>
           <div class="joystick-wrap">
@@ -319,6 +320,7 @@
         <span id="vz">0</span>
       </div>
 
+      <!-- Телеметрия: отображает данные от ESP8266. -->
       <div class="telemetry" style="margin-top: 24px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: rgba(27, 34, 39, 0.8);">
         <div class="joystick-label" style="margin-bottom: 14px;">Telemetry</div>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 12px; color: var(--muted); font: 13px ui-monospace, SFMono-Regular, Consolas, monospace;">
@@ -346,12 +348,20 @@
       const GAMEPAD_RESPONSE = 2.5;
       // Коэффициент сглаживания: уменьшает резкие скачки управляющих значений.
       const SMOOTHING_FACTOR = 0.2;//0.16;
+      // Максимальное значение команд по осям X, Y и Z, которое будет отправлено на ESP8266.
       const MAX_COMMAND = 60;
 
-      // Ссылки на элементы интерфейса и WebSocket-соединение.
+      // Ссылки на элементы интерфейса и WebSocket-соединение:
+      // status отображает состояние соединения с ESP8266.
       const status = document.getElementById("status");
+
+      // modeToggle — кнопка переключения между режимами управления (Auto/Manual).
       const modeToggle = document.getElementById("modeToggle");
+
+      // telemetryStatus отображает состояние телеметрии от ESP8266.
       const telemetryStatus = document.getElementById("telemetryStatus");
+
+      // telemetryEls содержит ссылки на элементы, отображающие скорости моторов.
       const telemetryEls = {
         lf: document.getElementById("lfSpeed"),
         rf: document.getElementById("rfSpeed"),
@@ -362,18 +372,21 @@
       // values — текущие отображаемые значения, targetValues — целевые значения.
       const values = { vx: 0, vy: 0, vz: 0 };
       const targetValues = { vx: 0, vy: 0, vz: 0 };
+
       // Индекс активного геймпада, если он был обнаружен через navigator.getGamepads().
       let gamepadIndex = null;
       let autoMode = false;
       let socket;
       let reconnectTimer;
 
+      // Обновляет текст и стиль кнопки переключения режима управления.
       function updateModeButton() {
         modeToggle.textContent = autoMode ? "Mode: Auto" : "Mode: Manual";
         modeToggle.classList.toggle("auto", autoMode);
         modeToggle.setAttribute("aria-pressed", String(autoMode));
       }
 
+      // Отправляет текущие значения команд на ESP8266 через WebSocket.
       function sendControl() {
         if (!socket || socket.readyState !== WebSocket.OPEN) return;
 
@@ -387,6 +400,7 @@
         );
       }
 
+      // Обработчик клика по кнопке переключения режима управления.
       modeToggle.addEventListener("click", () => {
         autoMode = !autoMode;
         setMovement(0, 0);
@@ -398,36 +412,42 @@
         sendControl();
       });
 
+      // Ограничивает значение в пределах заданного диапазона [min, max].
       function clamp(value, min, max) {
         // Ограничиваем значение диапазоном [min, max].
         return Math.max(min, Math.min(max, value));
       }
 
+      // Обновляет отображаемые значения осей движения на странице.
       function updateDisplay() {
-        // textContent записывает текст в span-элементы HTML.
+        // Отображаем текущие значения команд, округляя их до целых чисел.
         document.getElementById("vx").textContent = Math.round(values.vx);
         document.getElementById("vy").textContent = Math.round(values.vy);
         document.getElementById("vz").textContent = Math.round(values.vz);
       }
 
+      // Устанавливает целевые значения команд по осям X и Y, ограничивая их диапазоном.
       function setMovement(vx, vy) {
         // Устанавливаем текущие целевые значения по осям X и Y, ограничивая их диапазоном.
         targetValues.vx = clamp(vx, -MAX_COMMAND, MAX_COMMAND);
         targetValues.vy = clamp(vy, -MAX_COMMAND, MAX_COMMAND);
       }
 
+      // Преобразует входное значение джойстика в более линейный диапазон с учётом мёртвой зоны и чувствительности.
       function shapeJoystickAxis(value) {
-        // Преобразуем вход в более линейный и удобный для управления диапазон.
         const magnitude = Math.abs(value);
+
         if (magnitude <= JOYSTICK_DEAD_ZONE) return 0;
 
         // Нормализуем отклонение от 0 до 1 после мёртвой зоны.
         const adjusted =
           (magnitude - JOYSTICK_DEAD_ZONE) / (1 - JOYSTICK_DEAD_ZONE);
+
         // Применяем степенную кривую для изменения чувствительности.
         return Math.sign(value) * Math.pow(adjusted, JOYSTICK_RESPONSE);
       }
 
+      // Преобразует входное значение геймпада в более линейный диапазон с учётом мёртвой зоны и чувствительности.
       function shapeGamepadAxis(value) {
         const magnitude = Math.abs(value);
         if (magnitude <= GAMEPAD_DEAD_ZONE) return 0;
@@ -437,8 +457,8 @@
         return Math.sign(value) * Math.pow(adjusted, GAMEPAD_RESPONSE);
       }
 
+      // Читает состояние подключённого геймпада и обновляет целевые значения команд.
       function readGamepad() {
-        // Gamepad API позволяет читать состояние подключённого геймпада.
         if (navigator.getGamepads) {
           const gamepads = navigator.getGamepads();
           // Если индекс не задан, выбираем первый доступный контроллер.
@@ -462,6 +482,7 @@
         requestAnimationFrame(readGamepad);
       }
 
+      // Плавно обновляет текущие значения команд, чтобы избежать резких скачков.
       function smoothValues() {
         // Для управления используем уже сформированные целевые значения без дополнительного сглаживания.
         values.vx = targetValues.vx;
@@ -471,6 +492,7 @@
         requestAnimationFrame(smoothValues);
       }
 
+      // Создаёт джойстик с обработкой перемещения и сброса.
       function createJoystick(elementId, knobId, onMove, onReset) {
         // Создаём общий обработчик для джойстиков Move и Rotate.
         const element = document.getElementById(elementId);
@@ -523,6 +545,7 @@
         element.addEventListener("pointercancel", reset);
       }
 
+      // Создаём джойстики для управления движением и поворотом робота.
       createJoystick(
         "moveJoystick",
         "moveKnob",
@@ -538,6 +561,7 @@
         },
       );
 
+      // Джойстик Rotate управляет вращением по оси vz.
       createJoystick(
         "rotateJoystick",
         "rotateKnob",
@@ -571,6 +595,7 @@
         gamepadIndex = event.gamepad.index;
       });
 
+      // Сбрасываем индекс геймпада и значения управления при его отключении.
       window.addEventListener("gamepaddisconnected", (event) => {
         if (event.gamepad.index !== gamepadIndex) return;
 
@@ -580,6 +605,7 @@
         targetValues.vz = 0;
       });
 
+      // Обрабатываем нажатия клавиш для управления роботом через клавиатуру.
       window.addEventListener("keydown", (event) => {
         const motion = keyMap[event.key];
         if (!motion) return;
@@ -594,6 +620,7 @@
         }
       });
 
+      // Обрабатываем отпускание клавиш и сбрасываем соответствующие значения команд.
       window.addEventListener("keyup", (event) => {
         if (!pressed.delete(event.key)) return;
 
@@ -603,18 +630,22 @@
         }
       });
 
+      // Устанавливает соединение с ESP8266 через WebSocket и обрабатывает события.
       function connect() {
-        // WebSocket нужен для связи этой HTML-страницы с ESP8266.
+
+        // Создаём WebSocket-соединение с ESP8266 на порту 81.
         socket = new WebSocket(
           `${location.protocol === "https:" ? "wss" : "ws"}://${location.hostname}:81/`,
         );
 
+        // Обработчик события открытия соединения: обновляем статус и отображаем "online".
         socket.addEventListener("open", () => {
           // Соединение с ESP8266 установлено.
           status.textContent = "online";
           status.classList.add("online");
         });
 
+        // Обработчик события получения сообщения от ESP8266: обновляем телеметрию.
         socket.addEventListener("message", (event) => {
           try {
             const message = JSON.parse(event.data);
@@ -633,6 +664,7 @@
           }
         });
 
+        // Обработчик события закрытия соединения: обновляем статус и пробуем переподключиться.
         socket.addEventListener("close", () => {
           // Если соединение разорвалось, обновляем статусы и пробуем переподключиться.
           status.textContent = "offline";
@@ -643,22 +675,33 @@
           reconnectTimer = setTimeout(connect, 1000);
         });
 
+        // Обработчик события ошибки соединения: закрываем сокет и пробуем переподключиться.
         socket.addEventListener("error", () => {
           socket.close();
         });
       }
 
+      // Запускаем периодическую отправку команд на ESP8266 каждые HEARTBEAT_MS миллисекунд.
       setInterval(() => {
         // Передаём команды и выбранный режим управления ESP-01.
         sendControl();
       }, HEARTBEAT_MS);
 
+      // Инициализируем отображение значений осей движения при загрузке страницы.
       updateDisplay();
+
+      // Устанавливаем начальный режим управления и обновляем кнопку.
       updateModeButton();
-      // Запускаем циклы обновления интерфейса и чтения геймпада.
+
+      // Запускаем цикл сглаживания значений команд, чтобы избежать резких скачков.
       requestAnimationFrame(smoothValues);
+
+      // Запускаем цикл чтения состояния геймпада, если он подключен.
       requestAnimationFrame(readGamepad);
+
+      // Устанавливаем соединение с ESP8266 через WebSocket.
       connect();
+      
     </script>
   </body>
 </html>
