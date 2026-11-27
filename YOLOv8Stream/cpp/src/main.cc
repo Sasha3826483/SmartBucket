@@ -32,7 +32,13 @@ constexpr float deadBandPixels{20.0f};
 constexpr float maxServoSpeedDegreesPerSecond{30.0f};
 constexpr float servoSpeedGain{0.2f};
 constexpr int8_t maxPlatformSpeed{50};
-constexpr float platformSpeedGain{0.2f};
+constexpr float platformSpeedGain{0.8f};
+constexpr float lateralCorrectionRatio{0.5f};
+constexpr float platformServoStopAngleDegrees{75.0f};
+constexpr float platformServoAngleToleranceDegrees{5.0f};
+constexpr int8_t maxPlatformLinearSpeed{30};
+constexpr float minServoTravelAngleDegrees{0.0f};
+constexpr float maxServoTravelAngleDegrees{90.0f};
 float commandedServoAngle{0.0f};
 Timer servoTimer;
 bool stm32AutoControlEnabled{false}; // Флаг, указывающий, что STM32 находится в автоматическом режиме управления (Auto), а не в ручном (Manual).
@@ -107,7 +113,9 @@ void moveServo(float angularVelocity) {
       std::max(-maxServoSpeedDegreesPerSecond,
                std::min(angularVelocity, maxServoSpeedDegreesPerSecond));
   commandedServoAngle += angularVelocity * dt;
-  commandedServoAngle = std::max(0.0f, std::min(commandedServoAngle, 90.0f));
+  commandedServoAngle =
+      std::max(minServoTravelAngleDegrees,
+               std::min(commandedServoAngle, maxServoTravelAngleDegrees));
   controlCommand.angle = static_cast<uint8_t>(commandedServoAngle);
 }
 
@@ -119,10 +127,20 @@ void returnServoToBase() {
   controlCommand.angle = static_cast<uint8_t>(std::lround(commandedServoAngle));
 }
 
-void moveMotor(float speed) {
-  speed = std::max(static_cast<float>(-maxPlatformSpeed),
-                   std::min(speed, static_cast<float>(maxPlatformSpeed)));
-  controlCommand.vz = static_cast<int8_t>(std::lround(speed));
+void movePlatform(float forwardSpeed, float lateralSpeed,
+                  float rotationSpeed) {
+  forwardSpeed =
+      std::max(static_cast<float>(-maxPlatformSpeed),
+               std::min(forwardSpeed, static_cast<float>(maxPlatformSpeed)));
+  lateralSpeed =
+      std::max(static_cast<float>(-maxPlatformSpeed),
+               std::min(lateralSpeed, static_cast<float>(maxPlatformSpeed)));
+  rotationSpeed =
+      std::max(static_cast<float>(-maxPlatformSpeed),
+               std::min(rotationSpeed, static_cast<float>(maxPlatformSpeed)));
+  controlCommand.vy = static_cast<int8_t>(std::lround(forwardSpeed));
+  controlCommand.vx = static_cast<int8_t>(std::lround(lateralSpeed));
+  controlCommand.vz = static_cast<int8_t>(std::lround(rotationSpeed));
 }
 
 // Возвращает стабильный различимый цвет для любого из 80 ID классов COCO.
@@ -197,7 +215,7 @@ int main(int argc, char **argv) {
     cap >> camFrame;
     if (camFrame.empty()) {
       returnServoToBase();
-      moveMotor(0.0f);
+      movePlatform(0.0f, 0.0f, 0.0f);
       spi_push();
       continue;
     }
@@ -275,32 +293,76 @@ int main(int argc, char **argv) {
 
     if (stm32AutoControlEnabled && detectionFound) {
 
+      // Вычисляем ошибку по оси Y и корректируем угол серво.
       errorY = target - factY;
       float errorOutsideDeadBand = std::abs(errorY) - deadBandPixels;
       if (errorOutsideDeadBand > 0.0f) {
-        float speed = std::min(maxServoSpeedDegreesPerSecond,
+        float angle = std::min(maxServoSpeedDegreesPerSecond,
                                errorOutsideDeadBand * servoSpeedGain);
-        moveServo(errorY > 0.0f ? speed : -speed);
+        moveServo(errorY > 0.0f ? angle : -angle);
       } else {
         moveServo(0.0f);
       }
 
+      // Вычисляем ошибку по оси X и корректируем скорость движения платформы.
       errorX = target - factX;
       errorOutsideDeadBand = std::abs(errorX) - deadBandPixels;
-      if (errorOutsideDeadBand > 0.0f) {
-        float speed =
+
+      const float servoAngleError =
+          platformServoStopAngleDegrees - commandedServoAngle;
+      const float angleErrorOutsideTolerance =
+          std::abs(servoAngleError) - platformServoAngleToleranceDegrees;
+      float targetForwardSpeed = 0.0f;
+
+      if (angleErrorOutsideTolerance > 0.0f) {
+        const float maxSpeed =
+            static_cast<float>(maxPlatformLinearSpeed);
+        if (servoAngleError > 0.0f) {
+          const float availableAngleError =
+              platformServoStopAngleDegrees -
+              platformServoAngleToleranceDegrees - minServoTravelAngleDegrees;
+          targetForwardSpeed =
+              std::min(maxSpeed,
+                       maxSpeed * angleErrorOutsideTolerance /
+                           availableAngleError);
+        } else {
+          const float availableAngleError =
+              maxServoTravelAngleDegrees - platformServoStopAngleDegrees -
+              platformServoAngleToleranceDegrees;
+          targetForwardSpeed =
+              -std::min(maxSpeed,
+                        maxSpeed * angleErrorOutsideTolerance /
+                            availableAngleError);
+        }
+      }
+
+      float forwardSpeed = 0.0f;
+      float lateralSpeed = 0.0f;
+      float rotationSpeed = 0.0f;
+
+      if (errorOutsideDeadBand <= 0.0f) {
+        forwardSpeed = targetForwardSpeed;
+      } else {
+        const float correctionSpeed =
             std::min(static_cast<float>(maxPlatformSpeed),
                      errorOutsideDeadBand * platformSpeedGain);
-        moveMotor(errorX > 0.0f ? speed : -speed);
-      } else {
-        moveMotor(0.0f);
+        const float lateralCorrectionSpeed =
+            correctionSpeed * lateralCorrectionRatio;
+        lateralSpeed = errorX > 0.0f ? -lateralCorrectionSpeed
+                                     : lateralCorrectionSpeed;
+        rotationSpeed = errorX > 0.0f ? correctionSpeed : -correctionSpeed;
+        if (controlCommand.vy != 0 && targetForwardSpeed != 0.0f) {
+          forwardSpeed = targetForwardSpeed;
+        }
       }
+      movePlatform(forwardSpeed, lateralSpeed, rotationSpeed);
     } else {
       // Не накапливаем dt, пока серво не регулируется.
       servoTimer.start();
       //returnServoToBase();
-      moveMotor(0.0f);
+      movePlatform(0.0f, 0.0f, 0.0f);
     }
+    
     spi_push();
   }
   return 0;
