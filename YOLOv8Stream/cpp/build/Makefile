@@ -285,6 +285,30 @@ src/postprocess.cc.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/HelloYolov8.dir/build.make CMakeFiles/HelloYolov8.dir/src/postprocess.cc.s
 .PHONY : src/postprocess.cc.s
 
+src/robot_controller.o: src/robot_controller.cpp.o
+.PHONY : src/robot_controller.o
+
+# target to build an object file
+src/robot_controller.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/HelloYolov8.dir/build.make CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.o
+.PHONY : src/robot_controller.cpp.o
+
+src/robot_controller.i: src/robot_controller.cpp.i
+.PHONY : src/robot_controller.i
+
+# target to preprocess a source file
+src/robot_controller.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/HelloYolov8.dir/build.make CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.i
+.PHONY : src/robot_controller.cpp.i
+
+src/robot_controller.s: src/robot_controller.cpp.s
+.PHONY : src/robot_controller.s
+
+# target to generate assembly for a file
+src/robot_controller.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/HelloYolov8.dir/build.make CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.s
+.PHONY : src/robot_controller.cpp.s
+
 src/timer.o: src/timer.cpp.o
 .PHONY : src/timer.o
 
@@ -358,6 +382,9 @@ help:
 	@echo "... src/postprocess.o"
 	@echo "... src/postprocess.i"
 	@echo "... src/postprocess.s"
+	@echo "... src/robot_controller.o"
+	@echo "... src/robot_controller.i"
+	@echo "... src/robot_controller.s"
 	@echo "... src/timer.o"
 	@echo "... src/timer.i"
 	@echo "... src/timer.s"
