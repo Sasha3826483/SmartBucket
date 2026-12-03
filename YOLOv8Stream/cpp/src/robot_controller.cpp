@@ -13,9 +13,9 @@ namespace {
   constexpr float maxServoSpeedDegreesPerSecond{30.0f};
   constexpr float servoSpeedGain{0.2f};
 
-  // Максимальная скорость платформы и коэффициент коррекции по ошибке X.
-  constexpr int8_t maxPlatformSpeed{30};
-  constexpr float platformSpeedGain{0.5f};
+  // Максимальная скорость пkлатформы и коэффициент коррекции по ошибке X.
+  constexpr int8_t maxPlatformSpeed{20};
+  constexpr float platformSpeedGain{0.2f};
 
   // Целевой угол серво и диапазон допуска, в котором продольная скорость нулевая.
   constexpr float platformServoStopAngleDegrees{75.0f};
@@ -48,9 +48,6 @@ void RobotController::updateAutoControlMode(bool enabled) {
 // Возвращает команду без копирования и запрещает вызывающему коду менять её.
 const ControlCommand &RobotController::getCommand() const { return command; }
 
-//----------------------------------------------------------------------------------------------//
-// Скорости
-
 // (Публичный метод) Обновляет команды только при Auto и наличии цели.
 void RobotController::updateFromDetection(const DetectionTarget &target) {
   if (!autoControlEnabled || !target.found) {
@@ -65,6 +62,9 @@ void RobotController::updateFromDetection(const DetectionTarget &target) {
   updateServo(targetPixel - target.y);
   updatePlatformMotion(targetPixel - target.x);
 }
+
+//----------------------------------------------------------------------------------------------//
+// Двигаем серво
 
 // Преобразует ошибку положения по вертикали в угловую скорость серво.
 void RobotController::updateServo(float errorY) {
@@ -93,6 +93,9 @@ void RobotController::moveServo(float angularVelocity) {
                std::min(commandedServoAngle, maxServoTravelAngleDegrees));
   command.angle = static_cast<uint8_t>(commandedServoAngle);
 }
+
+//----------------------------------------------------------------------------------------------//
+// Шевелим моторы
 
 // Рассчитывает продольную, боковую и вращательную команды по ошибке X.
 void RobotController::updatePlatformMotion(float errorX) {
