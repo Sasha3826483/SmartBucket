@@ -1,0 +1,2 @@
+Файл S99 нужно добавить в каталог /etc/init.d
+Можно через симлинк ln -s /mnt/sdcard/luckfox/autoStartYoloInf/S99YoloInf /etc/init.d/S99yoloInf
