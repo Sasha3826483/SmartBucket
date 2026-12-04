@@ -111,7 +111,7 @@ processDetections(cv::Mat &frame, const object_detect_result_list &results) {
 
   DetectionTarget target;
   float highestConfidence =
-      -1.0f; // Инициализируем наименьшей возможной уверенностью, чтобы
+      0.65f; // Инициализируем наименьшей возможной уверенностью, чтобы
              // гарантировать, что любая детекция будет выше.
 
   target.found = false;
@@ -148,7 +148,7 @@ processDetections(cv::Mat &frame, const object_detect_result_list &results) {
     }
   }
 
-  green.set(target.found && highestConfidence > 0.70);
+  green.set(target.found);
 
   return target;
 }
