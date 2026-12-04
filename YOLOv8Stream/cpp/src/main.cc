@@ -37,7 +37,7 @@ Led green(1, 'C', 6);
 Led blue(1, 'C', 7);
 Led red(0, 'A', 4);
 
-bool receivedAutoMode{false};
+bool g_receivedAutoMode{false};
 
 // Отправляет команду управления на STM32 через SPI и обновляет режим
 // Auto/Manual в контроллере.
@@ -79,8 +79,9 @@ static int updateSPI(RobotController &controller) {
 
   // Обновляем режим Auto/Manual на основе полученного байта.
   if (rx_buffer[0] <= 1) {
-    receivedAutoMode = rx_buffer[0] != 0;
-    controller.updateAutoControlMode(rx_buffer[0]);
+    g_receivedAutoMode = rx_buffer[0];
+    controller.updateAutoControlMode(g_receivedAutoMode);
+
     blue.set(rx_buffer[0] != 0);
     red.set(rx_buffer[0] == 0);
 
@@ -233,7 +234,7 @@ int main(int argc, char **argv) {
       continue;
     }
 
-    if (receivedAutoMode) {
+    if (g_receivedAutoMode) {
 
       // Масштабируем кадр до размера входа модели.
       cv::resize(camFrame, bgr640, cv::Size(MODEL_INPUT_SIZE, MODEL_INPUT_SIZE),
