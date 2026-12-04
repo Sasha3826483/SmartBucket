@@ -23,11 +23,9 @@
 
 #include <stdlib.h>
 
-typedef struct {
-  int bank{0};     // Номер банка GPIO
-  char group{'A'}; // Группа пина (A=0, B=1, и тд)
-  int X;           // Порядковый номер пина группы
-} Led;
+#include "led.hpp"
+
+#define SPI_DEVICE_PATH "/dev/spidev0.0"
 
 /* about led name:
  * green - detection
@@ -35,81 +33,11 @@ typedef struct {
  * red - manual-mode
  */
 
-enum nameLed { green, blue, red };
-const int g_numOfLed{3};
+Led green(1, 'C', 6);
+Led blue(1, 'C', 7);
+Led red(0, 'A', 4);
+
 bool receivedAutoMode{false};
-
-Led led[g_numOfLed] = {{.bank = 1, .group = 'C', .X = 6},
-                       {.bank = 1, .group = 'C', .X = 7},
-                       {.bank = 0, .group = 'A', .X = 4}};
-
-int g_linuxPin[g_numOfLed];
-
-void gpioInit() {
-  for (int i = 0; i < g_numOfLed; ++i) {
-    int bank = led[i].bank;
-    int group = led[i].group - 'A'; // Исправлено: положительный индекс группы
-    int x = led[i].X;
-
-    g_linuxPin[i] = bank * 32 + (group * 8 + x);
-
-    // 1. Экспорт пина
-    FILE *exportFile = fopen("/sys/class/gpio/export", "w");
-    if (exportFile != NULL) {
-      fprintf(exportFile, "%d", g_linuxPin[i]);
-      fclose(exportFile);
-    } else {
-      perror("Warning: failed to open GPIO export");
-    }
-
-    // Небольшая задержка, чтобы udev/sysfs успел создать файлы пина
-    usleep(10000);
-
-    // 2. Настройка направления
-    char directionPath[64];
-    snprintf(directionPath, sizeof(directionPath),
-             "/sys/class/gpio/gpio%d/direction", g_linuxPin[i]);
-
-    FILE *directionFile = fopen(directionPath, "w");
-    if (directionFile == NULL) {
-      perror("Failed to open GPIO direction file");
-      continue; // Не вызываем fprintf для NULL
-    }
-    fprintf(directionFile, "out");
-    fclose(directionFile);
-  }
-}
-
-void ledControl(int name, int command) {
-  if (name < 0 || name >= g_numOfLed)
-    return;
-
-  char valuePath[64];
-  snprintf(valuePath, sizeof(valuePath), "/sys/class/gpio/gpio%d/value",
-           g_linuxPin[name]);
-
-  FILE *valueFile = fopen(valuePath, "w");
-  if (valueFile == NULL) {
-    perror("Failed to open GPIO value file");
-    return; // Обязательный выход при ошибке
-  }
-
-  fprintf(valueFile, "%c", (command == 0) ? '0' : '1');
-  fclose(valueFile); // fclose автоматически делает fflush
-}
-
-// Вызывать один раз перед выходом из main()
-void gpioDeinit() {
-  for (int i = 0; i < g_numOfLed; ++i) {
-    FILE *unexportFile = fopen("/sys/class/gpio/unexport", "w");
-    if (unexportFile != NULL) {
-      fprintf(unexportFile, "%d", g_linuxPin[i]);
-      fclose(unexportFile);
-    }
-  }
-}
-
-#define SPI_DEVICE_PATH "/dev/spidev0.0"
 
 // Отправляет команду управления на STM32 через SPI и обновляет режим
 // Auto/Manual в контроллере.
@@ -153,8 +81,8 @@ static int updateSPI(RobotController &controller) {
   if (rx_buffer[0] <= 1) {
     receivedAutoMode = rx_buffer[0] != 0;
     controller.updateAutoControlMode(rx_buffer[0]);
-    ledControl(nameLed::blue, rx_buffer[0]);
-    ledControl(nameLed::red, !rx_buffer[0]);
+    blue.set(rx_buffer[0] != 0);
+    red.set(rx_buffer[0] == 0);
 
   } else {
     fprintf(stderr, "Invalid STM32 mode byte over SPI: %u\n",
@@ -219,14 +147,12 @@ processDetections(cv::Mat &frame, const object_detect_result_list &results) {
     }
   }
 
-  ledControl(nameLed::green, target.found && highestConfidence > 0.70);
+  green.set(target.found && highestConfidence > 0.70);
 
   return target;
 }
 
 int main(int argc, char **argv) {
-
-  gpioInit();
 
   // Программа принимает ровно один аргумент — путь к RKNN-модели.
   if (argc != 2) {

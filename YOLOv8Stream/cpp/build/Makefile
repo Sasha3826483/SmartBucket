@@ -213,6 +213,30 @@ imageutils/fast:
 	$(MAKE) $(MAKESILENT) -f utils.out/CMakeFiles/imageutils.dir/build.make utils.out/CMakeFiles/imageutils.dir/build
 .PHONY : imageutils/fast
 
+src/led.o: src/led.cpp.o
+.PHONY : src/led.o
+
+# target to build an object file
+src/led.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/HelloYolov8.dir/build.make CMakeFiles/HelloYolov8.dir/src/led.cpp.o
+.PHONY : src/led.cpp.o
+
+src/led.i: src/led.cpp.i
+.PHONY : src/led.i
+
+# target to preprocess a source file
+src/led.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/HelloYolov8.dir/build.make CMakeFiles/HelloYolov8.dir/src/led.cpp.i
+.PHONY : src/led.cpp.i
+
+src/led.s: src/led.cpp.s
+.PHONY : src/led.s
+
+# target to generate assembly for a file
+src/led.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/HelloYolov8.dir/build.make CMakeFiles/HelloYolov8.dir/src/led.cpp.s
+.PHONY : src/led.cpp.s
+
 src/main.o: src/main.cc.o
 .PHONY : src/main.o
 
@@ -373,6 +397,9 @@ help:
 	@echo "... fileutils"
 	@echo "... imagedrawing"
 	@echo "... imageutils"
+	@echo "... src/led.o"
+	@echo "... src/led.i"
+	@echo "... src/led.s"
 	@echo "... src/main.o"
 	@echo "... src/main.i"
 	@echo "... src/main.s"

@@ -72,10 +72,24 @@ include CMakeFiles/HelloYolov8.dir/flags.make
 CMakeFiles/HelloYolov8.dir/codegen:
 .PHONY : CMakeFiles/HelloYolov8.dir/codegen
 
+CMakeFiles/HelloYolov8.dir/src/led.cpp.o: CMakeFiles/HelloYolov8.dir/flags.make
+CMakeFiles/HelloYolov8.dir/src/led.cpp.o: /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/led.cpp
+CMakeFiles/HelloYolov8.dir/src/led.cpp.o: CMakeFiles/HelloYolov8.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/HelloYolov8.dir/src/led.cpp.o"
+	/home/user/luckfox/luckfox-pico-sdk/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/HelloYolov8.dir/src/led.cpp.o -MF CMakeFiles/HelloYolov8.dir/src/led.cpp.o.d -o CMakeFiles/HelloYolov8.dir/src/led.cpp.o -c /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/led.cpp
+
+CMakeFiles/HelloYolov8.dir/src/led.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/HelloYolov8.dir/src/led.cpp.i"
+	/home/user/luckfox/luckfox-pico-sdk/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/led.cpp > CMakeFiles/HelloYolov8.dir/src/led.cpp.i
+
+CMakeFiles/HelloYolov8.dir/src/led.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/HelloYolov8.dir/src/led.cpp.s"
+	/home/user/luckfox/luckfox-pico-sdk/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/led.cpp -o CMakeFiles/HelloYolov8.dir/src/led.cpp.s
+
 CMakeFiles/HelloYolov8.dir/src/main.cc.o: CMakeFiles/HelloYolov8.dir/flags.make
 CMakeFiles/HelloYolov8.dir/src/main.cc.o: /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/main.cc
 CMakeFiles/HelloYolov8.dir/src/main.cc.o: CMakeFiles/HelloYolov8.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/HelloYolov8.dir/src/main.cc.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/HelloYolov8.dir/src/main.cc.o"
 	/home/user/luckfox/luckfox-pico-sdk/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/HelloYolov8.dir/src/main.cc.o -MF CMakeFiles/HelloYolov8.dir/src/main.cc.o.d -o CMakeFiles/HelloYolov8.dir/src/main.cc.o -c /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/main.cc
 
 CMakeFiles/HelloYolov8.dir/src/main.cc.i: cmake_force
@@ -89,7 +103,7 @@ CMakeFiles/HelloYolov8.dir/src/main.cc.s: cmake_force
 CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.o: CMakeFiles/HelloYolov8.dir/flags.make
 CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.o: /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/mjpeg_server.cc
 CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.o: CMakeFiles/HelloYolov8.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.o"
 	/home/user/luckfox/luckfox-pico-sdk/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.o -MF CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.o.d -o CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.o -c /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/mjpeg_server.cc
 
 CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.i: cmake_force
@@ -103,7 +117,7 @@ CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.s: cmake_force
 CMakeFiles/HelloYolov8.dir/src/postprocess.cc.o: CMakeFiles/HelloYolov8.dir/flags.make
 CMakeFiles/HelloYolov8.dir/src/postprocess.cc.o: /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/postprocess.cc
 CMakeFiles/HelloYolov8.dir/src/postprocess.cc.o: CMakeFiles/HelloYolov8.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/HelloYolov8.dir/src/postprocess.cc.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/HelloYolov8.dir/src/postprocess.cc.o"
 	/home/user/luckfox/luckfox-pico-sdk/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/HelloYolov8.dir/src/postprocess.cc.o -MF CMakeFiles/HelloYolov8.dir/src/postprocess.cc.o.d -o CMakeFiles/HelloYolov8.dir/src/postprocess.cc.o -c /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/postprocess.cc
 
 CMakeFiles/HelloYolov8.dir/src/postprocess.cc.i: cmake_force
@@ -117,7 +131,7 @@ CMakeFiles/HelloYolov8.dir/src/postprocess.cc.s: cmake_force
 CMakeFiles/HelloYolov8.dir/src/yolov8.cc.o: CMakeFiles/HelloYolov8.dir/flags.make
 CMakeFiles/HelloYolov8.dir/src/yolov8.cc.o: /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/yolov8.cc
 CMakeFiles/HelloYolov8.dir/src/yolov8.cc.o: CMakeFiles/HelloYolov8.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/HelloYolov8.dir/src/yolov8.cc.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/HelloYolov8.dir/src/yolov8.cc.o"
 	/home/user/luckfox/luckfox-pico-sdk/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/HelloYolov8.dir/src/yolov8.cc.o -MF CMakeFiles/HelloYolov8.dir/src/yolov8.cc.o.d -o CMakeFiles/HelloYolov8.dir/src/yolov8.cc.o -c /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/yolov8.cc
 
 CMakeFiles/HelloYolov8.dir/src/yolov8.cc.i: cmake_force
@@ -131,7 +145,7 @@ CMakeFiles/HelloYolov8.dir/src/yolov8.cc.s: cmake_force
 CMakeFiles/HelloYolov8.dir/src/timer.cpp.o: CMakeFiles/HelloYolov8.dir/flags.make
 CMakeFiles/HelloYolov8.dir/src/timer.cpp.o: /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/timer.cpp
 CMakeFiles/HelloYolov8.dir/src/timer.cpp.o: CMakeFiles/HelloYolov8.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/HelloYolov8.dir/src/timer.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/HelloYolov8.dir/src/timer.cpp.o"
 	/home/user/luckfox/luckfox-pico-sdk/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/HelloYolov8.dir/src/timer.cpp.o -MF CMakeFiles/HelloYolov8.dir/src/timer.cpp.o.d -o CMakeFiles/HelloYolov8.dir/src/timer.cpp.o -c /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/timer.cpp
 
 CMakeFiles/HelloYolov8.dir/src/timer.cpp.i: cmake_force
@@ -145,7 +159,7 @@ CMakeFiles/HelloYolov8.dir/src/timer.cpp.s: cmake_force
 CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.o: CMakeFiles/HelloYolov8.dir/flags.make
 CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.o: /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/robot_controller.cpp
 CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.o: CMakeFiles/HelloYolov8.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.o"
 	/home/user/luckfox/luckfox-pico-sdk/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.o -MF CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.o.d -o CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.o -c /mnt/d/SmartBucket/YOLOv8Stream/cpp/src/robot_controller.cpp
 
 CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.i: cmake_force
@@ -158,6 +172,7 @@ CMakeFiles/HelloYolov8.dir/src/robot_controller.cpp.s: cmake_force
 
 # Object files for target HelloYolov8
 HelloYolov8_OBJECTS = \
+"CMakeFiles/HelloYolov8.dir/src/led.cpp.o" \
 "CMakeFiles/HelloYolov8.dir/src/main.cc.o" \
 "CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.o" \
 "CMakeFiles/HelloYolov8.dir/src/postprocess.cc.o" \
@@ -168,6 +183,7 @@ HelloYolov8_OBJECTS = \
 # External object files for target HelloYolov8
 HelloYolov8_EXTERNAL_OBJECTS =
 
+HelloYolov8: CMakeFiles/HelloYolov8.dir/src/led.cpp.o
 HelloYolov8: CMakeFiles/HelloYolov8.dir/src/main.cc.o
 HelloYolov8: CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.o
 HelloYolov8: CMakeFiles/HelloYolov8.dir/src/postprocess.cc.o
@@ -189,7 +205,7 @@ HelloYolov8: /mnt/d/SmartBucket/YOLOv8Stream/cpp/lib/libopencv_core.a
 HelloYolov8: /mnt/d/SmartBucket/YOLOv8Stream/cpp/3rdparty/jpeg_turbo/Linux/armhf_uclibc/libturbojpeg.a
 HelloYolov8: /mnt/d/SmartBucket/YOLOv8Stream/cpp/3rdparty/librga/Linux/armhf_uclibc/librga.a
 HelloYolov8: CMakeFiles/HelloYolov8.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Linking CXX executable HelloYolov8"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/mnt/d/SmartBucket/YOLOv8Stream/cpp/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Linking CXX executable HelloYolov8"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/HelloYolov8.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.

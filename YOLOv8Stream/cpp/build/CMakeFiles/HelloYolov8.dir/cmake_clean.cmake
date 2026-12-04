@@ -1,4 +1,6 @@
 file(REMOVE_RECURSE
+  "CMakeFiles/HelloYolov8.dir/src/led.cpp.o"
+  "CMakeFiles/HelloYolov8.dir/src/led.cpp.o.d"
   "CMakeFiles/HelloYolov8.dir/src/main.cc.o"
   "CMakeFiles/HelloYolov8.dir/src/main.cc.o.d"
   "CMakeFiles/HelloYolov8.dir/src/mjpeg_server.cc.o"
