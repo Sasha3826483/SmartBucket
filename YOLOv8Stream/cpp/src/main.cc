@@ -111,7 +111,7 @@ processDetections(cv::Mat &frame, const object_detect_result_list &results) {
 
   DetectionTarget target;
   float highestConfidence =
-      0.65f; // Инициализируем наименьшей возможной уверенностью, чтобы
+      0.50f; // Инициализируем наименьшей возможной уверенностью, чтобы
              // гарантировать, что любая детекция будет выше.
 
   target.found = false;
@@ -219,6 +219,8 @@ int main(int argc, char **argv) {
 
   // Таймер для измерения времени обработки каждого кадра (для телеметрии)
   Timer frameTimer;
+  
+  DetectionTarget target;
 
   // Непрерывная обработка кадров: захват → масштабирование → инференс →
   // детекции.
@@ -249,12 +251,12 @@ int main(int argc, char **argv) {
                    &od_results);
 
       // Обрабатываем результаты детекции.
-      const DetectionTarget target = processDetections(camFrame, od_results);
-
-      // Контроллер двигает серво и платформу только в Auto при наличии
-      // детекции.
-      controller.updateFromDetection(target);
+      target = processDetections(camFrame, od_results);
     }
+
+    // Контроллер двигает серво и платформу только в Auto при наличии
+    // детекции.
+    controller.updateFromDetection(target);
 
     // Отправляем обработанный кадр подключённому браузеру по USB-сети.
     stream_server.publish(camFrame);

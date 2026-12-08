@@ -635,7 +635,7 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(GPIOC, userLed_Pin|AIN1_LB_Pin|AIN2_LB_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, AIN2_LF_Pin|AIN1_LF_Pin|AIN2_RB_Pin|AIN1_RB_Pin
+  HAL_GPIO_WritePin(GPIOB, AIN1_LF_Pin|AIN2_LF_Pin|AIN2_RB_Pin|AIN1_RB_Pin
                           |AIN2_RF_Pin|AIN1_RF_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pins : userLed_Pin AIN1_LB_Pin AIN2_LB_Pin */
@@ -645,19 +645,19 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : AIN2_LF_Pin AIN1_LF_Pin AIN2_RB_Pin AIN1_RB_Pin
+  /*Configure GPIO pin : PB1 */
+  GPIO_InitStruct.Pin = GPIO_PIN_1;
+  GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : AIN1_LF_Pin AIN2_LF_Pin AIN2_RB_Pin AIN1_RB_Pin
                            AIN2_RF_Pin AIN1_RF_Pin */
-  GPIO_InitStruct.Pin = AIN2_LF_Pin|AIN1_LF_Pin|AIN2_RB_Pin|AIN1_RB_Pin
+  GPIO_InitStruct.Pin = AIN1_LF_Pin|AIN2_LF_Pin|AIN2_RB_Pin|AIN1_RB_Pin
                           |AIN2_RF_Pin|AIN1_RF_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : PB9 */
-  GPIO_InitStruct.Pin = GPIO_PIN_9;
-  GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */

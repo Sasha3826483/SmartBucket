@@ -338,6 +338,13 @@ void prepareSpiResponse() {
   g_spiTxBytes[3] = 0;
 }
 
+void startSpiExchange() {
+  prepareSpiResponse();
+  if (HAL_SPI_TransmitReceive_IT(&hspi1, g_spiTxBytes, g_spiRxBytes, 4) !=
+      HAL_OK)
+    g_spiRxError = true;
+}
+
 void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
   if (hspi != &hspi1)
     return;
@@ -353,10 +360,7 @@ void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
     g_frameReady = true;
   }
 
-  prepareSpiResponse();
-  if (HAL_SPI_TransmitReceive_IT(&hspi1, g_spiTxBytes, g_spiRxBytes, 4) !=
-      HAL_OK)
-    g_spiRxError = true;
+  startSpiExchange();
 }
 
 void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
@@ -448,10 +452,7 @@ void cpp_main(void) {
   // Начинаем принимать данные по UART в прерывании
   HAL_UART_Receive_IT(&huart2, (uint8_t *)&g_rxByte, 1);
 
-  prepareSpiResponse();
-  if (HAL_SPI_TransmitReceive_IT(&hspi1, g_spiTxBytes, g_spiRxBytes, 4) !=
-      HAL_OK)
-    Error_Handler();
+  startSpiExchange();
 
   // Запускаем АЦП для измерения напряжения батареи
   //	HAL_ADC_Start(&hadc1);

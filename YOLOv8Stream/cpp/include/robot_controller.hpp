@@ -38,41 +38,49 @@ public:
   // Рассчитывает команды по детекции в Auto, иначе останавливает платформу.
   void updateFromDetection(const DetectionTarget &target);
 
-  // Останавливает платформу и возвращает серво к базовому углу.
+  // Обрабатывает отсутствие кадра через watchdog отсутствия объекта.
   void handleMissingFrame();
 
 private:
-  ControlCommand command{}; // Последняя рассчитанная команда.
-  Timer servoTimer;         // Таймер для расчёта шага движения серво.
+  ControlCommand command{};        // Последняя рассчитанная команда.
+  Timer servoTimer;                // Таймер для расчёта шага движения серво.
+  Timer missingObjectTimer;        // Время с момента последнего обнаружения.
   float commandedServoAngle{0.0f}; // Текущий заданный угол серво.
   const float targetPixel;         // Центр кадра в пикселях.
+  const float minPlatformSpeed{5.0f};
+  const float maxPlatformSpeed{30.0f};
   bool autoControlEnabled{false};  // Режим Auto, сообщённый STM32.
+  bool targetAligned{false};
+  bool missingObjectTimeoutHandled{false};
 
   // Рассчитывает угол серво по ошибке Y и обновляет команду.
   void updateServo(float errorY);
 
-  // Вычисляет целевую продольную скорость по отклонению серво от целевого угла.
-  float calculateTargetForwardSpeed() const;
+  // Продольная скорость по углу серво.
+  float calculateVySpeed() const;
 
-  // Рассчитывает продольную, боковую и вращательную команды по ошибке X.
-  void updatePlatformMotion(float errorX);
+  // Боковая скорость для коррекции положения объекта по X.
+  float calculateVxSpeed(float errorX) const;
 
-  // Вычисляет величину боковой и вращательной коррекции по ошибке X.
-  float calculatePlatformCorrectionSpeed(float errorOutsideDeadBand) const;
+  // Скорость поворота для первичного выравнивания объекта по X.
+  float calculateVzSpeed(float errorX) const;
 
-  // Продольное движение разрешено при центрировании X или продолжается,
-  // если оно уже началось до боковой коррекции.
-  float calculateVySpeed(float errorOutsideDeadBand) const;
+  // Рассчитывает общую величину коррекции платформы по ошибке X.
+  float calculateXCorrectionSpeed(float errorX) const;
 
-  // Рассчитывает боковую скорость: направление противоположно знаку ошибки X.
-  float calculateVxSpeed(float errorX, float correctionSpeed) const;
-  float calculateVzSpeed(float errorX, float correctionSpeed) const;
+  // Интерполирует скорость от минимальной до максимальной по величине ошибки.
+  float calculatePlatformSpeed(float error, float availableError) const;
+
+  void updateMotors(float errorX);
 
   // Ограничивает скорость серво и формирует команду движения.
   void moveServo(float angularVelocity);
 
   // Ограничивает скорости платформы и сохраняет их в команде.
   void returnServoToBase();
+
+  // Останавливает платформу, ищет потерянную цель поворотом и возвращает серво.
+  void handleMissingObject();
 
   // Ограничивает скорости платформы и сохраняет их в команде.
   void setPlatformSpeeds(float forwardSpeed, float lateralSpeed,
