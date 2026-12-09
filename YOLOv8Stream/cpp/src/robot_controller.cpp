@@ -21,7 +21,9 @@ constexpr float platformServoAngleToleranceDegrees{5.0f};
 // Рабочий диапазон серво и угол, к которому оно возвращается при потере кадра.
 constexpr float minServoTravelAngleDegrees{0.0f};
 constexpr float maxServoTravelAngleDegrees{140.0f};
+
 constexpr int angleBase{45};
+
 constexpr float missingObjectSearchDelaySeconds{2.0f};
 constexpr float searchDirectionIntervalSeconds{2.0f};
 constexpr float missingObjectTimeoutSeconds{10.0f};
@@ -50,7 +52,6 @@ void RobotController::updateAutoControlMode(bool enabled) {
 
 // Возвращает команду без копирования и запрещает вызывающему коду менять её.
 const ControlCommand &RobotController::getCommand() const { return command; }
-
 
 //----------------------------------------------------------------------------------------------//
 // (Публичный метод) Обновляет команды только при Auto и наличии цели.
@@ -100,7 +101,6 @@ void RobotController::updateServo(float errorY) {
   const float errorOutsideDeadBand = std::abs(errorY) - deadBandPixels;
   if (errorOutsideDeadBand > 0.0f) {
     // Вычисляем угловую скорость серво пропорционально ошибке Y
-    // Коэффициент servoSpeedGain определяет, насколько быстро серво реагирует на ошибку.
     const float angleVelocity = std::min(maxServoSpeedDegreesPerSecond,
                                          errorOutsideDeadBand * servoSpeedGain);
     moveServo(errorY > 0.0f ? angleVelocity : -angleVelocity);
@@ -141,10 +141,16 @@ void RobotController::updateMotors(float errorX) {
   setPlatformSpeeds(forwardSpeed, lateralSpeed, 0.0f);
 }
 
+// Боковое движение в сторону объекта.
+float RobotController::calculateVxSpeed(float errorX) const {
+  const float speed = calculateXCorrectionSpeed(errorX);
+  return errorX > 0.0f ? -speed : speed;
+}
+
 // Продольная скорость определяется ошибкой угла серво после выравнивания.
 float RobotController::calculateVySpeed() const {
-  // Вычисляем ошибку угла серво относительно целевого угла, при котором
-  // платформа должна останавливаться.
+
+  // Вычисляем ошибку угла серво относительно целевого угла
   const float servoAngleError =
       platformServoStopAngleDegrees - commandedServoAngle;
 
@@ -176,12 +182,6 @@ float RobotController::calculateVySpeed() const {
   return servoAngleError > 0.0f ? speed : -speed;
 }
 
-// Боковое движение в сторону объекта.
-float RobotController::calculateVxSpeed(float errorX) const {
-  const float speed = calculateXCorrectionSpeed(errorX);
-  return errorX > 0.0f ? -speed : speed;
-}
-
 // Поворот на месте при первичном выравнивании цели по центру кадра.
 float RobotController::calculateVzSpeed(float errorX) const {
   const float speed = calculateXCorrectionSpeed(errorX);
@@ -194,8 +194,8 @@ float RobotController::calculateXCorrectionSpeed(float errorX) const {
   return calculatePlatformSpeed(errorOutsideDeadBand, availableError);
 }
 
-float RobotController::calculatePlatformSpeed(float error,
-                                              float availableError) const {
+// Рассчитывает скорость платформы по ошибке и доступной ошибке.
+float RobotController::calculatePlatformSpeed(float error, float availableError) const {
   if (error <= 0.0f || availableError <= 0.0f) {
     return 0.0f;
   }
@@ -205,8 +205,7 @@ float RobotController::calculatePlatformSpeed(float error,
 }
 
 // Ограничивает скорости и кодирует их в полях команды для STM32.
-void RobotController::setPlatformSpeeds(float Vy, float Vx,
-                                        float Vz) {
+void RobotController::setPlatformSpeeds(float Vy, float Vx, float Vz) {
   const float maxSpeed = maxPlatformSpeed;
 
   // Ограничиваем команды платформы и округляем их до целочисленного формата
@@ -224,11 +223,6 @@ void RobotController::setPlatformSpeeds(float Vy, float Vx,
 
 //----------------------------------------------------------------------------------------------//
 // Обрабатываем потерю кадра и отсутствие цели
-
-// Обрабатывает пустой кадр так же, как отсутствие детекции.
-void RobotController::handleMissingFrame() {
-  handleMissingObject();
-}
 
 // После потери объекта сначала останавливает платформу, затем ищет цель поворотом.
 void RobotController::handleMissingObject() {
@@ -261,5 +255,3 @@ void RobotController::returnServoToBase() {
   command.angle = static_cast<uint8_t>(commandedServoAngle);
   servoTimer.start();
 }
-
-//----------------------------------------------------------------------------------------------//

@@ -38,8 +38,8 @@ public:
   // Рассчитывает команды по детекции в Auto, иначе останавливает платформу.
   void updateFromDetection(const DetectionTarget &target);
 
-  // Обрабатывает отсутствие кадра через watchdog отсутствия объекта.
-  void handleMissingFrame();
+  // Обрабатывает отсутствие объекта или кадра.
+  void handleMissingObject();
 
 private:
   ControlCommand command{};        // Последняя рассчитанная команда.
@@ -78,9 +78,6 @@ private:
 
   // Ограничивает скорости платформы и сохраняет их в команде.
   void returnServoToBase();
-
-  // Останавливает платформу, ищет потерянную цель поворотом и возвращает серво.
-  void handleMissingObject();
 
   // Ограничивает скорости платформы и сохраняет их в команде.
   void setPlatformSpeeds(float forwardSpeed, float lateralSpeed,

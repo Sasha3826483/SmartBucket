@@ -1,30 +1,28 @@
-#include "mjpeg_server.h" // HTTP-сервер для передачи обработанных кадров в формате MJPEG.
-#include "robot_controller.hpp"
-#include "timer.hpp"
-#include "yolov8.h"  // Интерфейс проекта для RKNN, модели и постобработки YOLO.
 #include <algorithm> // std::max для ограничения координаты подписи.
 #include <cstdint>
 #include <cstdio>
+#include <fcntl.h>               // Флаги для открытия файлов, например O_RDWR
+#include <linux/spi/spidev.h>    // Определения для работы с SPI в Linux
 #include <opencv2/core/core.hpp> // Базовые типы OpenCV: Mat, Point, Scalar.
-#include <opencv2/highgui/highgui.hpp> // Высокоуровневый ввод-вывод OpenCV, включая захват видео.
+#include <opencv2/highgui/highgui.hpp> // Высокоуровневый ввод-вывод OpenCV
 #include <opencv2/imgproc/imgproc.hpp> // Обработка изображений: resize, rectangle, putText.
 #include <stdint.h> // Типы фиксированной разрядности, например uint8_t.
 #include <stdio.h>  // Вывод сообщений и результатов в консоль.
-#include <string.h> // Работа с C-строками и памятью.
-#include <string>   // Строка подписи для OpenCV.
+#include <stdlib.h>
+#include <string.h>    // Работа с C-строками и памятью.
+#include <string>      // Строка подписи для OpenCV.
+#include <sys/ioctl.h> // ioctl для управления устройствами
+#include <unistd.h>    // close() и другие системные вызовы
+
+#include "filter.hpp"
+#include "led.hpp"
+#include "mjpeg_server.h" // HTTP-сервер для передачи обработанных кадров в формате MJPEG.
+#include "robot_controller.hpp"
+#include "timer.hpp"
+#include "yolov8.h" // Интерфейс проекта для RKNN, модели и постобработки YOLO.
 
 #define MODEL_INPUT_SIZE 640
 #define CAMERA_DEV 11
-
-#include <fcntl.h>            // Флаги для открытия файлов, например O_RDWR
-#include <linux/spi/spidev.h> // Определения для работы с SPI в Linux
-#include <sys/ioctl.h>        // ioctl для управления устройствами
-#include <unistd.h>           // close() и другие системные вызовы
-
-#include <stdlib.h>
-
-#include "led.hpp"
-
 #define SPI_DEVICE_PATH "/dev/spidev0.0"
 
 /* about led name:
@@ -38,6 +36,16 @@ Led blue(1, 'C', 7);
 Led red(0, 'A', 4);
 
 bool g_receivedAutoMode{false};
+
+ExponentialFilter expConfFilt(0.8);
+ExponentialFilter exp_X_Filt(0.8);
+ExponentialFilter exp_Y_Filt(0.8);
+
+bool objDetect{0};
+Timer detection;
+constexpr float detection_delaySeconds{0.8f};
+Timer notdetection;
+constexpr float notdetection_delaySeconds{0.8f};
 
 // Отправляет команду управления на STM32 через SPI и обновляет режим
 // Auto/Manual в контроллере.
@@ -109,10 +117,14 @@ static cv::Scalar classColor(int class_id) {
 static DetectionTarget
 processDetections(cv::Mat &frame, const object_detect_result_list &results) {
 
-  DetectionTarget target;
-  float highestConfidence =
-      0.50f; // Инициализируем наименьшей возможной уверенностью, чтобы
-             // гарантировать, что любая детекция будет выше.
+  DetectionTarget target{};
+  // Инициализируем наименьшей возможной уверенностью, чтобы
+  // гарантировать, что любая детекция будет выше.
+  float highestConfidence = 0.50f;
+
+  float confidenceFilt{0};
+  float x_Filt{0};
+  float y_Filt{0};
 
   target.found = false;
 
@@ -148,12 +160,54 @@ processDetections(cv::Mat &frame, const object_detect_result_list &results) {
     }
   }
 
-  green.set(target.found);
+  //----------------------------------------------------
+  // Объект обнаружен: ждем 800 мс и подтверждаем
+
+  if (!objDetect) {
+    if (target.found && !detection.isRunning())
+      detection.start();
+
+    if (detection.isRunning() && !target.found)
+      detection.reset();
+
+    if (target.found &&
+        detection.elapsedSeconds() >= notdetection_delaySeconds) {
+      objDetect = true;
+    }
+  }
+
+  //----------------------------------------------------
+  // Наоборот
+
+  if (objDetect) {
+    if (!target.found && !notdetection.isRunning())
+      notdetection.start();
+
+    if (notdetection.elapsedSeconds() >= notdetection_delaySeconds) {
+      objDetect = false;
+      exp_X_Filt.reset();
+    }
+
+    if (target.found && notdetection.isRunning())
+      notdetection.reset();
+
+    target.x = exp_X_Filt.update(target.x);
+    target.y = exp_Y_Filt.update(target.y);
+    target.found = true;
+  } else
+    target.found = false;
+
+  //----------------------------------------------------
+
+  green.set(objDetect);
 
   return target;
 }
 
 int main(int argc, char **argv) {
+
+  // detection.setDurationSeconds(detection_delaySeconds);
+  // notdetection.setDurationSeconds(notdetection_delaySeconds);
 
   // Программа принимает ровно один аргумент — путь к RKNN-модели.
   if (argc != 2) {
@@ -211,7 +265,8 @@ int main(int argc, char **argv) {
     return -1;
   }
 
-  // Контроллер робота, который управляет серво и платформой на основе детекции
+  // Контроллер робота, который управляет серво и платформой на основе
+  // детекции
   RobotController controller(MODEL_INPUT_SIZE / 2.0f);
   // Инициализируем серво и отправляем начальную команду на STM32.
   controller.initializeServo();
@@ -219,7 +274,7 @@ int main(int argc, char **argv) {
 
   // Таймер для измерения времени обработки каждого кадра (для телеметрии)
   Timer frameTimer;
-  
+
   DetectionTarget target;
 
   // Непрерывная обработка кадров: захват → масштабирование → инференс →
@@ -231,7 +286,7 @@ int main(int argc, char **argv) {
 
     cap >> camFrame;
     if (camFrame.empty()) {
-      controller.handleMissingFrame();
+      controller.handleMissingObject();
       updateSPI(controller);
       continue;
     }
