@@ -405,10 +405,7 @@ void sendTelemetryFrame() {
   *p++ = g_autoControlEnabled ? 0x02 : 0x01;
 
   // Добавляем угол сервопривода, полученный от Luckfox по SPI.
-  // Servo::setAngle ограничивает угол диапазоном 0..180 градусов.
   uint8_t servoAngle = g_spiTestBytes[0];
-  if (servoAngle > 180)
-    servoAngle = 180;
   *p++ = servoAngle;
 
   // Вычисляем контрольную сумму для кадра телеметрии и добавляем ее в буфер

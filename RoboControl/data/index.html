@@ -20,6 +20,7 @@
         --panel: #1b2227;
         --line: #35434a;
         --accent: #65d6bd;
+        --danger: #e66b6b;
         --muted: #93a4aa;
       }
 
@@ -82,6 +83,18 @@
 
       .status.online {
         color: var(--accent);
+      }
+
+      .status.inactive {
+        color: var(--danger);
+      }
+
+      .status-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        color: var(--muted);
+        font: 13px ui-monospace, SFMono-Regular, Consolas, monospace;
       }
 
       .mode-toggle {
@@ -273,12 +286,11 @@
     <main>
       <!-- Шапка страницы: заголовок и статус соединения через WebSocket. -->
       <header>
-        <h1>Robot</h1>
-        <div style="display: flex; align-items: center; gap: 14px;">
+        <h1>Bucket</h1>
+        <div style="display: flex; align-items: center; gap: 10px;">
           <button class="mode-toggle" id="modeToggle" type="button" aria-pressed="false">
             Mode: Manual
           </button>
-          <span class="status" id="status">offline</span>
         </div>
       </header>
 
@@ -322,20 +334,31 @@
 
       <!-- Телеметрия: отображает данные от ESP8266. -->
       <div class="telemetry" style="margin-top: 24px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: rgba(27, 34, 39, 0.8);">
-        <div class="joystick-label" style="margin-bottom: 14px;">Telemetry</div>
+        <div class="joystick-label" style="margin-bottom: 14px;">Telemetry motors</div>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 12px; color: var(--muted); font: 13px ui-monospace, SFMono-Regular, Consolas, monospace;">
           <div>LF <span id="lfSpeed" style="color: var(--accent);">0</span> rpm</div>
           <div>RF <span id="rfSpeed" style="color: var(--accent);">0</span> rpm</div>
           <div>LB <span id="lbSpeed" style="color: var(--accent);">0</span> rpm</div>
           <div>RB <span id="rbSpeed" style="color: var(--accent);">0</span> rpm</div>
         </div>
-        <div style="margin-top: 14px; color: var(--muted); font: 13px ui-monospace, SFMono-Regular, Consolas, monospace;">
-          Status: <span id="telemetryStatus" style="color: var(--accent);">waiting</span>
-        </div>
-        <div style="margin-top: 10px; color: var(--muted); font: 13px ui-monospace, SFMono-Regular, Consolas, monospace;">
-          Angle: <span id="servoAngle" style="color: var(--accent);">0</span> deg
+      </div>
+
+      <div class="telemetry" style="margin-top: 24px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: rgba(27, 34, 39, 0.8);">
+        <div class="joystick-label" style="margin-bottom: 14px;">Telemetry other</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 12px; color: var(--muted); font: 13px ui-monospace, SFMono-Regular, Consolas, monospace;">
+          <div>AN <span id="servoAngle" style="color: var(--accent);">0</span> deg</div>
+          <div>BT <span id="battaryState" style="color: var(--accent);">0</span> %</div>
         </div>
       </div>
+
+      <div class="telemetry" style="margin-top: 24px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: rgba(27, 34, 39, 0.8);">
+        <div class="joystick-label" style="margin-bottom: 14px;">Network Status</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 12px; color: var(--muted); font: 13px ui-monospace, SFMono-Regular, Consolas, monospace;">
+          <div>ESP: <span class="status inactive" id="status">offline</span></div>
+          <div>STM: <span class="status inactive" id="telemetryStatus">waiting</span></div>
+        </div>
+      </div>
+
     </main>
 
     <!-- JavaScript отвечает за интерфейс и обмен данными с ESP8266. -->
@@ -647,6 +670,7 @@
           // Соединение с ESP8266 установлено.
           status.textContent = "online";
           status.classList.add("online");
+          status.classList.remove("inactive");
         });
 
         // Обработчик события получения сообщения от ESP8266: обновляем телеметрию.
@@ -662,7 +686,8 @@
             telemetryEls.lb.textContent = Math.round(message.lb ?? 0);
             telemetryEls.rb.textContent = Math.round(message.rb ?? 0);
             telemetryStatus.textContent = message.status ? "ok" : "idle";
-            telemetryStatus.style.color = message.status ? "var(--accent)" : "var(--muted)";
+            telemetryStatus.classList.toggle("online", Boolean(message.status));
+            telemetryStatus.classList.toggle("inactive", !message.status);
             servoAngle.textContent = Math.round(
               clamp(message.angle ?? 0, 0, 180),
             );
@@ -676,8 +701,10 @@
           // Если соединение разорвалось, обновляем статусы и пробуем переподключиться.
           status.textContent = "offline";
           status.classList.remove("online");
+          status.classList.add("inactive");
           telemetryStatus.textContent = "waiting";
-          telemetryStatus.style.color = "var(--muted)";
+          telemetryStatus.classList.remove("online");
+          telemetryStatus.classList.add("inactive");
           clearTimeout(reconnectTimer);
           reconnectTimer = setTimeout(connect, 1000);
         });
