@@ -332,6 +332,9 @@
         <div style="margin-top: 14px; color: var(--muted); font: 13px ui-monospace, SFMono-Regular, Consolas, monospace;">
           Status: <span id="telemetryStatus" style="color: var(--accent);">waiting</span>
         </div>
+        <div style="margin-top: 10px; color: var(--muted); font: 13px ui-monospace, SFMono-Regular, Consolas, monospace;">
+          Angle: <span id="servoAngle" style="color: var(--accent);">0</span> deg
+        </div>
       </div>
     </main>
 
@@ -360,6 +363,7 @@
 
       // telemetryStatus отображает состояние телеметрии от ESP8266.
       const telemetryStatus = document.getElementById("telemetryStatus");
+      const servoAngle = document.getElementById("servoAngle");
 
       // telemetryEls содержит ссылки на элементы, отображающие скорости моторов.
       const telemetryEls = {
@@ -659,6 +663,9 @@
             telemetryEls.rb.textContent = Math.round(message.rb ?? 0);
             telemetryStatus.textContent = message.status ? "ok" : "idle";
             telemetryStatus.style.color = message.status ? "var(--accent)" : "var(--muted)";
+            servoAngle.textContent = Math.round(
+              clamp(message.angle ?? 0, 0, 180),
+            );
           } catch (error) {
             // Игнорируем не-JSON сообщения, например подтверждения управления.
           }

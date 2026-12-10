@@ -40,8 +40,8 @@ extern SPI_HandleTypeDef hspi1;
 #define g_FRAME_START_2 0x55
 #define g_FRAME_PAYLOAD_SIZE 4
 #define g_FRAME_TYPE_TELEMETRY 0x20
-#define g_FRAME_TELEMETRY_PAYLOAD_SIZE 9
-#define g_TELEMETRY_FRAME_SIZE 14
+#define g_FRAME_TELEMETRY_PAYLOAD_SIZE 10 // Размер полезной нагрузки кадра телеметрии (10 байт: 4 скорости моторов по 2 байта, статус и угол сервопривода)
+#define g_TELEMETRY_FRAME_SIZE 15 // Размер кадра телеметрии (15 байт: 2 стартовых байта, тип кадра, длина полезной нагрузки, 10 байт полезной нагрузки, контрольная сумма)
 #define g_COMMUNICATION_TIMEOUT_MS 300
 #define g_MAX_SPEED 176
 #define g_MAX_MEASURED_SPEED 300.0f
@@ -404,6 +404,13 @@ void sendTelemetryFrame() {
   // 0x01 - ручной режим ESP/UART, 0x02 - автоматический режим Luckfox/SPI.
   *p++ = g_autoControlEnabled ? 0x02 : 0x01;
 
+  // Добавляем угол сервопривода, полученный от Luckfox по SPI.
+  // Servo::setAngle ограничивает угол диапазоном 0..180 градусов.
+  uint8_t servoAngle = g_spiTestBytes[0];
+  if (servoAngle > 180)
+    servoAngle = 180;
+  *p++ = servoAngle;
+
   // Вычисляем контрольную сумму для кадра телеметрии и добавляем ее в буфер
   // передачи
   uint8_t checksum = 0;
@@ -484,12 +491,6 @@ void cpp_main(void) {
     // управления
     if (g_frameReady) {
       if (g_autoControlEnabled != g_pendingAutoControlEnabled) {
-        //g_motion.vx = 0;
-        //g_motion.vy = 0;
-        //g_motion.vz = 0;
-        //g_pendingMotion.vx = 0;
-        //g_pendingMotion.vy = 0;
-        //g_pendingMotion.vz = 0;
         for (uint8_t i = 0; i < 4; ++i)
           g_pidControllers[i].reset();
       }

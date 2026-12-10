@@ -14,7 +14,7 @@
 // Параметры подключения к Wi-Fi в режиме станции STA. При неудаче подключения
 // ESP8266 запускает собственную точку доступа (AP) с именем "RobotAP".
 //const char* ssid = "Redmi_9A";
-const char* ssid = "rtk26-28";
+const char* ssid = "Dedmi_9A";
 const char* password = "96444335020";
 void debugPrint(const String& message) {
   Serial.println(message);
@@ -57,7 +57,7 @@ String getContentType(const String& path) {
 const uint8_t FRAME_START_1 = 0xAA;
 const uint8_t FRAME_START_2 = 0x55;
 const uint8_t FRAME_TYPE_TELEMETRY = 0x20;
-const uint8_t FRAME_TELEMETRY_PAYLOAD_SIZE = 9;
+const uint8_t FRAME_TELEMETRY_PAYLOAD_SIZE = 10;
 
 struct TelemetryData {
   int16_t lf = 0;
@@ -65,6 +65,7 @@ struct TelemetryData {
   int16_t lb = 0;
   int16_t rb = 0;
   uint8_t status = 0;
+  uint8_t angle = 0;
 };
 
 TelemetryData latestTelemetry;
@@ -104,6 +105,7 @@ void sendTelemetryToClients(const TelemetryData& telemetry) {
   doc["lb"] = telemetry.lb;
   doc["rb"] = telemetry.rb;
   doc["status"] = telemetry.status;
+  doc["angle"] = telemetry.angle;
 
   String payload;
   serializeJson(doc, payload);
@@ -178,6 +180,7 @@ void parseTelemetry(uint8_t byte) {
         latestTelemetry.rb = static_cast<int16_t>(
           static_cast<uint16_t>(payload[6]) | (static_cast<uint16_t>(payload[7]) << 8));
         latestTelemetry.status = payload[8];
+        latestTelemetry.angle = payload[9];
         sendTelemetryToClients(latestTelemetry);
       }
       state = ParserState::WaitStart1;
