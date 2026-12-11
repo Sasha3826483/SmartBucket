@@ -14,12 +14,12 @@
 // Параметры подключения к Wi-Fi в режиме станции STA. При неудаче подключения
 // ESP8266 запускает собственную точку доступа (AP) с именем "RobotAP".
 //const char* ssid = "Redmi_9A";
-const char* ssid = "Dedmi_9A";
+const char* ssid = "rtk26-28";
 const char* password = "96444335020";
 void debugPrint(const String& message) {
   Serial.println(message);
 }
-const unsigned long WIFI_CONNECT_TIMEOUT = 15000; // Время ожидания подключения, мс
+const unsigned long WIFI_CONNECT_TIMEOUT = 3000; // Время ожидания подключения, мс
 
 // ======= HTTP- и WebSocket-серверы =======
 ESP8266WebServer server(80);
@@ -28,7 +28,7 @@ WebSocketsServer webSocket(81);
 // ======= Heartbeat / Safety =======
 // Если команда не поступает дольше SAFETY_TIMEOUT, отправляется команда остановки.
 const unsigned long SAFETY_TIMEOUT = 1000; // ms
-const int16_t MAX_COMMAND = 70;
+const int16_t MAX_COMMAND = 176;
 unsigned long lastCommandTime = 0;  // Время получения последней команды, мс
 int16_t currentVx = 0;
 int16_t currentVy = 0;
@@ -50,10 +50,6 @@ String getContentType(const String& path) {
 }
 
 // ======= UART для связи со STM32 =======
-// Serial (UART0) используется для передачи команд на STM32.
-// UART0 ESP8266: TX = GPIO1, RX = GPIO3. RX STM32 подключается к TX ESP8266,
-// а TX STM32 — к RX ESP8266. Земля устройств должна быть общей.
-// Формат кадра: 0xAA 0x55 vx vy vz mode checksum, значения команд -70..70.
 const uint8_t FRAME_START_1 = 0xAA;
 const uint8_t FRAME_START_2 = 0x55;
 const uint8_t FRAME_TYPE_TELEMETRY = 0x20;

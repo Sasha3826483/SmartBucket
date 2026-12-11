@@ -1,3 +1,7 @@
+/**
+ * @file encoder.hpp
+ * @brief Объявляет интерфейс для чтения квадратурного энкодера через таймер STM32.
+ */
 #ifndef INC_ENCODER_HPP_
 #define INC_ENCODER_HPP_
 

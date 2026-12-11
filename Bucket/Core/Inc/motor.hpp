@@ -1,3 +1,7 @@
+/**
+ * @file motor.hpp
+ * @brief Объявляет класс управления DC-мотором, направлением и заполнением ШИМ.
+ */
 /*
  * motor.hpp
  *
@@ -14,17 +18,17 @@ enum class MotorDirection {
 	FORWARD, BACKWARD, STOP
 };
 
-class Motor {
+class DC_Motor {
 public:
 	// Конструктор принимает аппаратные ресурсы
-	Motor(TIM_HandleTypeDef *htim, uint32_t channel, GPIO_TypeDef *dirPort1,
+	DC_Motor(TIM_HandleTypeDef *htim, uint32_t channel, GPIO_TypeDef *dirPort1,
 			uint16_t dirPin1, GPIO_TypeDef *dirPort2, uint16_t dirPin2);
 
 	// Инициализация (запуск ШИМ)
 	HAL_StatusTypeDef init();
 
-	// Управление скоростью: dutyCycle от 0 до 100%
-	void setSpeed(uint8_t percent);
+	// Установка коэффициента заполнения ШИМ от 0 до 100%.
+	void setDutyCyclePercent(uint8_t dutyCyclePercent);
 
 	// Управление направлением
 	void setDirection(MotorDirection dir);

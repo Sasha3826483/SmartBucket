@@ -1,3 +1,7 @@
+/**
+ * @file filter.hpp
+ * @brief Defines filters for smoothing and reducing noise in measured values.
+ */
 #ifndef FILTER_HPP
 #define FILTER_HPP
 

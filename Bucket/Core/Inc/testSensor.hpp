@@ -1,3 +1,7 @@
+/**
+ * @file testSensor.hpp
+ * @brief Содержит интерфейс тестового I2C-датчика для чтения проверочного значения.
+ */
 //#ifndef testI2C_HPP
 //#define testI2C_HPP
 //

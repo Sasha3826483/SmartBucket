@@ -1,3 +1,7 @@
+/**
+ * @file servo.hpp
+ * @brief Объявляет управление углом сервопривода через PWM-сигнал.
+ */
 #ifndef INC_SERVO_HPP_
 #define INC_SERVO_HPP_
 

@@ -1,3 +1,7 @@
+/**
+ * @file pid_controller.hpp
+ * @brief Declares the PID controller used to calculate bounded control output.
+ */
 #ifndef PID_CONTROLLER_HPP
 #define PID_CONTROLLER_HPP
 

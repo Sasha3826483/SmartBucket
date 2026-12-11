@@ -1,3 +1,7 @@
+/**
+ * @file filter.hpp
+ * @brief Содержит интерфейс и реализации фильтров для сглаживания измерений.
+ */
 #ifndef FILTER_HPP
 #define FILTER_HPP
 

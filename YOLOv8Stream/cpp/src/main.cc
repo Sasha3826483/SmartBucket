@@ -25,15 +25,9 @@
 #define CAMERA_DEV 11
 #define SPI_DEVICE_PATH "/dev/spidev0.0"
 
-/* about led name:
- * green - detection
- * blue - auto-mode
- * red - manual-mode
- */
-
-Led green(1, 'C', 6);
-Led blue(1, 'C', 7);
-Led red(0, 'A', 4);
+Led green(1, 'C', 6); // detection
+Led blue(1, 'C', 7);  // auto-mode
+Led red(0, 'A', 4);   // manual-mode
 
 bool g_receivedAutoMode{false};
 
@@ -205,9 +199,6 @@ processDetections(cv::Mat &frame, const object_detect_result_list &results) {
 }
 
 int main(int argc, char **argv) {
-
-  // detection.setDurationSeconds(detection_delaySeconds);
-  // notdetection.setDurationSeconds(notdetection_delaySeconds);
 
   // Программа принимает ровно один аргумент — путь к RKNN-модели.
   if (argc != 2) {

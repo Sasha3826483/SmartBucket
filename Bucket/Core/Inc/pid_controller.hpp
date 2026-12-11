@@ -1,3 +1,7 @@
+/**
+ * @file pid_controller.hpp
+ * @brief Объявляет ПИД-регулятор с ограничением выхода и защитой интегратора.
+ */
 #ifndef PID_CONTROLLER_HPP
 #define PID_CONTROLLER_HPP
 

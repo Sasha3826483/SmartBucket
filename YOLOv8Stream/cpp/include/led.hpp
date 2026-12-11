@@ -1,3 +1,7 @@
+/**
+ * @file led.hpp
+ * @brief Declares Linux sysfs GPIO control for an LED.
+ */
 #ifndef LED_HPP
 #define LED_HPP
 

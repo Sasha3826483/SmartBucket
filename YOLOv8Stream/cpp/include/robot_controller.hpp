@@ -1,3 +1,7 @@
+/**
+ * @file robot_controller.hpp
+ * @brief Declares vision-based servo and platform motion control.
+ */
 #ifndef ROBOT_CONTROLLER_HPP
 #define ROBOT_CONTROLLER_HPP
 

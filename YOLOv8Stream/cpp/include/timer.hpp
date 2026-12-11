@@ -1,3 +1,7 @@
+/**
+ * @file timer.hpp
+ * @brief Declares a monotonic timer with timeout and elapsed-time operations.
+ */
 #ifndef TIMER_HPP
 #define TIMER_HPP
 

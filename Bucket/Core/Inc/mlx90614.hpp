@@ -1,3 +1,7 @@
+/**
+ * @file mlx90614.hpp
+ * @brief Содержит интерфейс датчика температуры MLX90614 для шины I2C.
+ */
 //#ifndef MLX90614_HPP
 //#define MLX90614_HPP
 //

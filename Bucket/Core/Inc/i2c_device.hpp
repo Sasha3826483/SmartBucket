@@ -1,3 +1,7 @@
+/**
+ * @file i2c_device.hpp
+ * @brief Содержит базовый интерфейс для обмена данными с устройствами по I2C.
+ */
 //#ifndef I2C_DEVICE_HPP
 //#define I2C_DEVICE_HPP
 //
