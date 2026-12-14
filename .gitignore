@@ -1,4 +1,5 @@
 *log*
 *.bkp
-YOLOv8Strem/cpp/build/*
-YOLOv8Strem/cpp/bin/*
+YOLOv8Stream/cpp/build/*
+YOLOv8Stream/cpp/bin/*
+.vscode/*

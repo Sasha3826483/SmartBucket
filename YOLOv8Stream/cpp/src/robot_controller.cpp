@@ -14,9 +14,13 @@ constexpr float deadBandPixels{20.0f};
 constexpr float maxServoSpeedDegreesPerSecond{30.0f};
 constexpr float servoSpeedGain{0.3f};
 
+// Минимальная и максимальная скорость платформы
+constexpr float minPlatformSpeed{10.0f};
+constexpr float maxPlatformSpeed{30.0f};
+
 // Целевой угол серво и допуск, в котором продольное движение останавливается.
 constexpr float platformServoStopAngleDegrees{90.0f};
-constexpr float platformServoAngleToleranceDegrees{5.0f};
+constexpr float platformServoAngleToleranceDegrees{3.0f};
 
 // Рабочий диапазон серво и угол, к которому оно возвращается при потере кадра.
 constexpr float minServoTravelAngleDegrees{0.0f};
@@ -24,9 +28,9 @@ constexpr float maxServoTravelAngleDegrees{140.0f};
 
 constexpr int angleBase{45};
 
-constexpr float missingObjectSearchDelaySeconds{2.0f};
-constexpr float searchDirectionIntervalSeconds{2.0f};
-constexpr float missingObjectTimeoutSeconds{10.0f};
+constexpr float missingObjectSearchDelaySeconds{5.0f}; // Задержка перед началом поиска цели поворотом
+constexpr float searchDirectionIntervalSeconds{4.0f}; // Интервал между изменениями направления поиска
+constexpr float missingObjectTimeoutSeconds{5.0f}; // Таймаут после которого серво возвращается в базовый угол
 
 } // namespace
 
@@ -64,6 +68,7 @@ void RobotController::updateFromDetection(const DetectionTarget &target) {
     missingObjectTimer.reset(); // Сбрасываем таймер отсутствия объекта, чтобы не запускать поиск поворотом
     targetAligned = false; // Сбрасываем флаг выравнивания цели, чтобы при следующем обнаружении начать выравнивание заново
     missingObjectTimeoutHandled = false; // Сбрасываем флаг таймаута отсутствия объекта, чтобы при следующем обнаружении снова выполнять возврат серво к базовому углу
+    returnServoToBase(); // Возвращаем серво к базовому углу
     setPlatformSpeeds(0.0f, 0.0f, 0.0f);
     return;
   }
@@ -244,7 +249,7 @@ void RobotController::handleMissingObject() {
     const int directionChanges =
         static_cast<int>(searchSeconds / searchDirectionIntervalSeconds);
     rotationSpeed =
-        directionChanges % 2 == 0 ? minPlatformSpeed : -minPlatformSpeed;
+        directionChanges % 2 == 0 ? minPlatformSpeed: -minPlatformSpeed;
   }
   setPlatformSpeeds(0.0f, 0.0f, rotationSpeed);
 }

@@ -282,23 +282,20 @@ int main(int argc, char **argv) {
       continue;
     }
 
-    if (g_receivedAutoMode) {
+    // Масштабируем кадр до размера входа модели.
+    cv::resize(camFrame, bgr640, cv::Size(MODEL_INPUT_SIZE, MODEL_INPUT_SIZE),
+               0, 0, cv::INTER_LINEAR);
 
-      // Масштабируем кадр до размера входа модели.
-      cv::resize(camFrame, bgr640, cv::Size(MODEL_INPUT_SIZE, MODEL_INPUT_SIZE),
-                 0, 0, cv::INTER_LINEAR);
+    // Запускаем инференс YOLOv8 на RKNN и ждём завершения.
+    rknn_run(rknn_app_ctx.rknn_ctx, nullptr);
 
-      // Запускаем инференс YOLOv8 на RKNN и ждём завершения.
-      rknn_run(rknn_app_ctx.rknn_ctx, nullptr);
+    // Преобразуем выходы YOLO в список рамок и классов.
+    object_detect_result_list od_results;
+    post_process(&rknn_app_ctx, rknn_app_ctx.output_mems, 0.25, 0.45,
+                 &od_results);
 
-      // Преобразуем выходы YOLO в список рамок и классов.
-      object_detect_result_list od_results;
-      post_process(&rknn_app_ctx, rknn_app_ctx.output_mems, 0.25, 0.45,
-                   &od_results);
-
-      // Обрабатываем результаты детекции.
-      target = processDetections(camFrame, od_results);
-    }
+    // Обрабатываем результаты детекции.
+    target = processDetections(camFrame, od_results);
 
     // Контроллер двигает серво и платформу только в Auto при наличии
     // детекции.

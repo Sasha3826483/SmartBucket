@@ -51,8 +51,6 @@ private:
   Timer missingObjectTimer;        // Время с момента последнего обнаружения.
   float commandedServoAngle{0.0f}; // Текущий заданный угол серво.
   const float targetPixel;         // Центр кадра в пикселях.
-  const float minPlatformSpeed{5.0f};
-  const float maxPlatformSpeed{30.0f};
   bool autoControlEnabled{false};  // Режим Auto, сообщённый STM32.
   bool targetAligned{false};
   bool missingObjectTimeoutHandled{false};
