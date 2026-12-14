@@ -3,3 +3,4 @@
 YOLOv8Stream/cpp/build/*
 YOLOv8Stream/cpp/bin/*
 .vscode/*
+Bucket/Debug/*
