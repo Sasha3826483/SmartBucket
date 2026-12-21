@@ -2,7 +2,7 @@
 
 Led::Led(int bank, char group, int x)
     : m_linuxPin(bank * 32 + ((group - 'A') * 8 + x)) {
-  // 1. Экспорт пина
+  // Экспорт пина
   FILE *exportFile = fopen("/sys/class/gpio/export", "w");
   if (exportFile != NULL) {
     fprintf(exportFile, "%d", m_linuxPin);
@@ -14,7 +14,7 @@ Led::Led(int bank, char group, int x)
   // Небольшая задержка, чтобы udev/sysfs успел создать файлы пина
   usleep(10000);
 
-  // 2. Настройка направления
+  // Настройка направления
   char directionPath[64];
   snprintf(directionPath, sizeof(directionPath),
            "/sys/class/gpio/gpio%d/direction", m_linuxPin);

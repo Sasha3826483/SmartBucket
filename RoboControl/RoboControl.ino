@@ -14,46 +14,33 @@
 // Параметры подключения к Wi-Fi в режиме станции STA. При неудаче подключения
 // ESP8266 запускает собственную точку доступа (AP) с именем "RobotAP".
 //const char* ssid = "Redmi_9A";
-const char* ssid = "rtk26-28";
-const char* password = "96444335020";
+const char* const g_ssid = "rtk26-28";
+const char* const g_password = "96444335020";
 void debugPrint(const String& message) {
   Serial.println(message);
 }
-const unsigned long WIFI_CONNECT_TIMEOUT = 3000; // Время ожидания подключения, мс
+constexpr unsigned long g_WIFI_CONNECT_TIMEOUT = 3000; // Время ожидания подключения, мс
 
 // ======= HTTP- и WebSocket-серверы =======
-ESP8266WebServer server(80);
-WebSocketsServer webSocket(81);
+ESP8266WebServer g_server(80);
+WebSocketsServer g_webSocket(81);
 
 // ======= Heartbeat / Safety =======
-// Если команда не поступает дольше SAFETY_TIMEOUT, отправляется команда остановки.
-const unsigned long SAFETY_TIMEOUT = 1000; // ms
-const int16_t MAX_COMMAND = 176;
-unsigned long lastCommandTime = 0;  // Время получения последней команды, мс
-int16_t currentVx = 0;
-int16_t currentVy = 0;
-int16_t currentVz = 0;
-bool currentAutoControlEnabled = false;
-
-// ======= Вспомогательные функции =======
-// Определяет Content-Type по расширению файла для HTTP-ответа.
-String getContentType(const String& path) {
-  if (path.endsWith(".html")) return "text/html";
-  if (path.endsWith(".htm"))  return "text/html";
-  if (path.endsWith(".js"))   return "application/javascript";
-  if (path.endsWith(".css"))  return "text/css";
-  if (path.endsWith(".png"))  return "image/png";
-  if (path.endsWith(".jpg"))  return "image/jpeg";
-  if (path.endsWith(".ico"))  return "image/x-icon";
-  if (path.endsWith(".json")) return "application/json";
-  return "text/plain";
-}
+// Если команда не поступает дольше g_SAFETY_TIMEOUT, отправляется команда остановки.
+constexpr unsigned long g_SAFETY_TIMEOUT = 1000; // ms
+constexpr int16_t g_MAX_COMMAND = 127;
+unsigned long g_lastCommandTime = 0;  // Время получения последней команды, мс
+int8_t g_currentVx = 0;
+int8_t g_currentVy = 0;
+int8_t g_currentVz = 0;
+bool g_currentAutoControlEnabled = false;
+bool g_littleFsReady = false;
 
 // ======= UART для связи со STM32 =======
-const uint8_t FRAME_START_1 = 0xAA;
-const uint8_t FRAME_START_2 = 0x55;
-const uint8_t FRAME_TYPE_TELEMETRY = 0x20;
-const uint8_t FRAME_TELEMETRY_PAYLOAD_SIZE = 10;
+constexpr uint8_t g_FRAME_START_1 = 0xAA;
+constexpr uint8_t g_FRAME_START_2 = 0x55;
+constexpr uint8_t g_FRAME_TYPE_TELEMETRY = 0x20;
+constexpr uint8_t g_FRAME_TELEMETRY_PAYLOAD_SIZE = 10;
 
 struct TelemetryData {
   int16_t lf = 0;
@@ -64,33 +51,33 @@ struct TelemetryData {
   uint8_t angle = 0;
 };
 
-TelemetryData latestTelemetry;
+TelemetryData g_latestTelemetry;
 
 // Явный прототип
 void sendTelemetryToClients(const TelemetryData& telemetry);
 
-void sendToStm(int16_t vx, int16_t vy, int16_t vz, bool autoMode) {
+void sendToStm(int8_t vx, int8_t vy, int8_t vz, bool autoMode) {
 
   uint8_t payload[4] = {
-    (uint8_t)(int8_t)vx,
-    (uint8_t)(int8_t)vy,
-    (uint8_t)(int8_t)vz,
+    static_cast<uint8_t>(vx),
+    static_cast<uint8_t>(vy),
+    static_cast<uint8_t>(vz),
     autoMode ? 1 : 0
   };
   uint8_t checksum = payload[0] ^ payload[1] ^ payload[2] ^ payload[3];
 
-  Serial.write(0xAA);
-  Serial.write(0x55);
+  Serial.write(g_FRAME_START_1);
+  Serial.write(g_FRAME_START_2);
   Serial.write(payload, sizeof(payload));
   Serial.write(checksum);
 }
 
-void processMotion(int16_t vx, int16_t vy, int16_t vz) {
-  currentVx = constrain(vx, -MAX_COMMAND, MAX_COMMAND);
-  currentVy = constrain(vy, -MAX_COMMAND, MAX_COMMAND);
-  currentVz = constrain(vz, -MAX_COMMAND, MAX_COMMAND);
-  lastCommandTime = millis();
-  sendToStm(currentVx, currentVy, currentVz, currentAutoControlEnabled);
+void processMotion(int32_t vx, int32_t vy, int32_t vz) {
+  g_currentVx = static_cast<int8_t>(constrain(vx, -g_MAX_COMMAND, g_MAX_COMMAND));
+  g_currentVy = static_cast<int8_t>(constrain(vy, -g_MAX_COMMAND, g_MAX_COMMAND));
+  g_currentVz = static_cast<int8_t>(constrain(vz, -g_MAX_COMMAND, g_MAX_COMMAND));
+  g_lastCommandTime = millis();
+  sendToStm(g_currentVx, g_currentVy, g_currentVz, g_currentAutoControlEnabled);
 }
 
 void sendTelemetryToClients(const TelemetryData& telemetry) {
@@ -105,7 +92,7 @@ void sendTelemetryToClients(const TelemetryData& telemetry) {
 
   String payload;
   serializeJson(doc, payload);
-  webSocket.broadcastTXT(payload);
+  g_webSocket.broadcastTXT(payload);
 }
 
 void parseTelemetry(uint8_t byte) {
@@ -119,20 +106,20 @@ void parseTelemetry(uint8_t byte) {
   } state = ParserState::WaitStart1;
 
   static uint8_t checksum = 0;
-  static uint8_t payload[FRAME_TELEMETRY_PAYLOAD_SIZE];
+  static uint8_t payload[g_FRAME_TELEMETRY_PAYLOAD_SIZE];
   static uint8_t payloadIndex = 0;
   static uint8_t frameLen = 0;
   static uint8_t frameType = 0;
 
   switch (state) {
     case ParserState::WaitStart1:
-      if (byte == FRAME_START_1) {
+      if (byte == g_FRAME_START_1) {
         state = ParserState::WaitStart2;
       }
       break;
 
     case ParserState::WaitStart2:
-      if (byte == FRAME_START_2) {
+      if (byte == g_FRAME_START_2) {
         checksum = 0;
         state = ParserState::ReadType;
       } else {
@@ -150,13 +137,13 @@ void parseTelemetry(uint8_t byte) {
       frameLen = byte;
       checksum ^= byte;
       payloadIndex = 0;
-      state = (frameLen == FRAME_TELEMETRY_PAYLOAD_SIZE)
+      state = (frameLen == g_FRAME_TELEMETRY_PAYLOAD_SIZE)
         ? ParserState::ReadPayload
         : ParserState::WaitStart1;
       break;
 
     case ParserState::ReadPayload:
-      if (payloadIndex < FRAME_TELEMETRY_PAYLOAD_SIZE) {
+      if (payloadIndex < g_FRAME_TELEMETRY_PAYLOAD_SIZE) {
         payload[payloadIndex++] = byte;
         checksum ^= byte;
       }
@@ -166,18 +153,18 @@ void parseTelemetry(uint8_t byte) {
       break;
 
     case ParserState::ReadChecksum:
-      if (byte == checksum && frameType == FRAME_TYPE_TELEMETRY) {
-        latestTelemetry.lf = static_cast<int16_t>(
+      if (byte == checksum && frameType == g_FRAME_TYPE_TELEMETRY) {
+        g_latestTelemetry.lf = static_cast<int16_t>(
           static_cast<uint16_t>(payload[0]) | (static_cast<uint16_t>(payload[1]) << 8));
-        latestTelemetry.rf = static_cast<int16_t>(
+        g_latestTelemetry.rf = static_cast<int16_t>(
           static_cast<uint16_t>(payload[2]) | (static_cast<uint16_t>(payload[3]) << 8));
-        latestTelemetry.lb = static_cast<int16_t>(
+        g_latestTelemetry.lb = static_cast<int16_t>(
           static_cast<uint16_t>(payload[4]) | (static_cast<uint16_t>(payload[5]) << 8));
-        latestTelemetry.rb = static_cast<int16_t>(
+        g_latestTelemetry.rb = static_cast<int16_t>(
           static_cast<uint16_t>(payload[6]) | (static_cast<uint16_t>(payload[7]) << 8));
-        latestTelemetry.status = payload[8];
-        latestTelemetry.angle = payload[9];
-        sendTelemetryToClients(latestTelemetry);
+        g_latestTelemetry.status = payload[8];
+        g_latestTelemetry.angle = payload[9];
+        sendTelemetryToClients(g_latestTelemetry);
       }
       state = ParserState::WaitStart1;
       break;
@@ -185,92 +172,89 @@ void parseTelemetry(uint8_t byte) {
 }
 
 // ======= Обработчики HTTP-запросов =======
-// Отправляет index.html из LittleFS для загрузки веб-интерфейса.
-void handleRoot() {
-  File f = LittleFS.open("/index.html", "r");
-  if (!f) {
-    server.send(500, "text/plain", "index.html not found");
-    return;
-  }
-  server.streamFile(f, "text/html");
-  f.close();
+void sendLittleFsError() {
+  g_server.send(503, "text/plain", "LittleFS mount failed; web interface is unavailable");
 }
 
-// Обрабатывает запросы к файлам: если файл найден в LittleFS, отправляет его,
-// иначе возвращает ошибку 404.
-void handleNotFound() {
-  String path = server.uri();
-  if (path == "/") { handleRoot(); return; }
-  if (LittleFS.exists(path)) {
-    File f = LittleFS.open(path, "r");
-    if (!f) {
-      server.send(500, "text/plain", "File open failed");
-      return;
-    }
-    server.streamFile(f, getContentType(path));
-    f.close();
+// Функция-обработчик объекта g_server. Отправляет index.html из LittleFS для загрузки веб-интерфейса.
+void handleRoot() {
+  if (!g_littleFsReady) {
+    sendLittleFsError();
     return;
   }
-  server.send(404, "text/plain", "Not found");
+
+  File f = LittleFS.open("/index.html", "r");
+  
+  // Если файл index.html не найден, возвращается ошибка 500.
+  if (!f) {
+    g_server.send(500, "text/plain", "index.html not found");
+    return;
+  }
+  g_server.streamFile(f, "text/html");
+  f.close();
 }
 
 // ======= WebSocket =======
 void webSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t length) {
   if (type == WStype_TEXT && length > 0) {
     StaticJsonDocument<128> doc;
-    DeserializationError error = deserializeJson(doc, payload, length);
+    const DeserializationError error = deserializeJson(doc, payload, length);
     if (error) {
-      webSocket.sendTXT(num, "ERROR");
+      g_webSocket.sendTXT(num, "ERROR");
       return;
     }
 
-    int vx = doc["vx"] | 0;
-    int vy = doc["vy"] | 0;
-    int vz = doc["vz"] | 0;
+    const int32_t vx = doc["vx"] | 0;
+    const int32_t vy = doc["vy"] | 0;
+    const int32_t vz = doc["vz"] | 0;
     if (doc.containsKey("auto")) {
-      currentAutoControlEnabled = doc["auto"].as<bool>();
+      g_currentAutoControlEnabled = doc["auto"].as<bool>();
     }
     processMotion(vx, vy, vz);
-    webSocket.sendTXT(num, "OK");
+    g_webSocket.sendTXT(num, "OK");
   }
 }
 
-// ======= Инициализация и главный цикл =======
+// ======= Инициализация =======
 void setup() {
-  // Встроенный светодиод ESP8266 обычно включается уровнем LOW.
-  pinMode(LED_BUILTIN, OUTPUT);
+
+  // Инициализация встроенного светодиода на плате ESP8266.
+  pinMode(LED_BUILTIN, OUTPUT); 
+  // Выключение встроенного светодиода на плате ESP8266 (HIGH = выключен, LOW = включен).
   digitalWrite(LED_BUILTIN, HIGH);
 
   // Инициализация последовательного порта Serial (UART0).
-  Serial.begin(57600); // UART0: TX=GPIO1, RX=GPIO3, двоичная передача на STM32
+  Serial.begin(57600); // UART0: TX=GPIO1, RX=GPIO3
   debugPrint("ESP boot");
   delay(100);
 
   // Подключение файловой системы LittleFS для веб-сервера.
-  if (!LittleFS.begin()) {
-    if (!LittleFS.format() || !LittleFS.begin()) {
-      // Не удалось подключить или отформатировать LittleFS.
-    }
+  if (LittleFS.begin()) {
+    g_littleFsReady = true;
+  } else {
+    debugPrint("LittleFS: mount failed; filesystem was not formatted");
   }
 
   // Подключение к указанной Wi-Fi-сети в режиме STA. При неудаче
   // запускается собственная точка доступа для управления роботом.
   WiFi.mode(WIFI_STA);
-  WiFi.begin(ssid, password);
-  debugPrint("WiFi: connecting to " + String(ssid));
-  unsigned long start = millis();
+  WiFi.begin(g_ssid, g_password);
+  debugPrint("WiFi: connecting to " + String(g_ssid));
+  const unsigned long start = millis();
   while (WiFi.status() != WL_CONNECTED &&
-         millis() - start < WIFI_CONNECT_TIMEOUT) {
-    delay(500);
-    digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN));
+         millis() - start < g_WIFI_CONNECT_TIMEOUT) {
+    delay(250);
+    digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN)); // Мигаем встроенным светодиодом, чтобы показать, что идёт попытка подключения.
     Serial.print(".");
   }
+
+  // Переход на новую строку после попытки подключения к Wi-Fi.
   Serial.println();
 
   if (WiFi.status() != WL_CONNECTED) {
+    // При неудаче подключения запускается точка доступа ESP8266.
     digitalWrite(LED_BUILTIN, HIGH);
     debugPrint("WiFi: STA failed, starting AP RobotAP");
-    // При неудаче подключения запускается точка доступа ESP8266.
     WiFi.mode(WIFI_AP);
     WiFi.softAP("RobotAP");
     debugPrint("WiFi: AP IP " + WiFi.softAPIP().toString());
@@ -279,32 +263,34 @@ void setup() {
     debugPrint("WiFi: connected, IP " + WiFi.localIP().toString());
   }
 
-  // HTTP-сервер отдаёт файлы веб-интерфейса, а WebSocket принимает команды.
-  server.on("/", HTTP_GET, handleRoot);
-  server.onNotFound(handleNotFound);
-  server.begin();
+  // HTTP-сервер отдаёт файлы веб-интерфейса, WebSocket принимает команды:
+  
+  // Настройка HTTP-сервера.
+  g_server.on("/", HTTP_GET, handleRoot); // Регистрирует обработчик для корневого URL "/", который отдаёт index.html из LittleFS при GET-запросе (handleRoot - функция-обработчик).
+  g_server.begin(); // Запуск HTTP-сервера.
   debugPrint("HTTP server: started");
 
   // Запуск WebSocket-сервера.
-  webSocket.begin();
-  webSocket.onEvent(webSocketEvent);
+  g_webSocket.begin();
+  g_webSocket.onEvent(webSocketEvent); // Регистрация функции-обработчика событий WebSocket.
   debugPrint("WebSocket server: started on port 81");
 
-  lastCommandTime = millis();
+  g_lastCommandTime = millis();
 }
 
+// ======= Главный цикл =======
 void loop() {
   // Обработка HTTP-запросов и WebSocket-соединений.
-  server.handleClient();
-  webSocket.loop();
+  g_server.handleClient();
+  g_webSocket.loop();
 
   while (Serial.available() > 0) {
     parseTelemetry(static_cast<uint8_t>(Serial.read()));
   }
 
   // При потере связи остановить робота.
-  if (millis() - lastCommandTime > SAFETY_TIMEOUT) {
-    if (currentVx != 0 || currentVy != 0 || currentVz != 0)
+  if (millis() - g_lastCommandTime > g_SAFETY_TIMEOUT) {
+    if (g_currentVx != 0 || g_currentVy != 0 || g_currentVz != 0)
       processMotion(0, 0, 0);
   }
 }
