@@ -25,9 +25,7 @@ HAL_StatusTypeDef DC_Motor::init() {
 
 // Установка коэффициента заполнения ШИМ в процентах от 0 до 100%.
 void DC_Motor::setDutyCyclePercent(uint8_t dutyCyclePercent) {
-	if (dutyCyclePercent > 100)
-		dutyCyclePercent = 100;
-	m_pwm.setCompare(m_pwm.periodTicks() * dutyCyclePercent / 100);
+	m_pwm.setComparePercents(dutyCyclePercent);
 }
 
 // Установка направления вращения мотора.

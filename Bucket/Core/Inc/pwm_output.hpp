@@ -19,18 +19,27 @@ public:
 		return HAL_TIM_PWM_Start(m_htim, m_channel);
 	}
 
-	// Получение периода таймера в тиках (значение автоперезагрузки + 1)
-	// Используется для вычисления коэффициента заполнения ШИМ в процентах
-	uint32_t periodTicks() const {
-		return __HAL_TIM_GET_AUTORELOAD(m_htim) + 1; // Возвращаем период таймера в тиках (регистр ARR + 1)
+	// Установка коэффициента заполнения ШИМ в процентах от 0 до 100.
+	void setComparePercents(uint8_t dutyCyclePercent) {
+		if (dutyCyclePercent > 100)
+			dutyCyclePercent = 100;
+
+		const uint32_t compareTicks{static_cast<uint32_t>(
+				static_cast<uint64_t>(periodTicks()) * dutyCyclePercent / 100U)};
+		setCompareTicks(compareTicks);
 	}
 
-	// Установка значения сравнения таймера в тиках, что определяет коэффициент заполнения ШИМ
-	void setCompare(uint32_t ticks) {
+	// Установка значения сравнения таймера напрямую в тиках.
+	void setCompareTicks(uint32_t ticks) {
 		__HAL_TIM_SET_COMPARE(m_htim, m_channel, ticks);
 	}
 
 private:
+	// Период таймера в тиках: значение автоперезагрузки + 1.
+	uint32_t periodTicks() const {
+		return __HAL_TIM_GET_AUTORELOAD(m_htim) + 1;
+	}
+
 	TIM_HandleTypeDef *m_htim;
 	uint32_t m_channel;
 };

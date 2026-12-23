@@ -9,50 +9,22 @@
 
 class Servo {
 public:
-	Servo(PwmOutput pwm, uint32_t minPulseTicks, uint32_t maxPulseTicks) :
-			m_pwm{pwm}, m_minPulseTicks{minPulseTicks}, m_maxPulseTicks{
-					maxPulseTicks} {
-	}
+	Servo(TIM_HandleTypeDef *htim, uint32_t channel, uint32_t maxPulseTicks,
+			uint32_t minPulseTicks);
 
-	HAL_StatusTypeDef init(uint32_t initialPulseTicks) {
-		const HAL_StatusTypeDef status{m_pwm.start()};
-		if (status != HAL_OK)
-			return status;
+	// Инициализирует сервопривод, устанавливая начальный угол в градусах.
+	HAL_StatusTypeDef init(uint32_t initialPulseTicks);
 
-		setPulseTicks(initialPulseTicks);
-		return HAL_OK;
-	}
+	// Устанавливает угол сервопривода в градусах (0-180).
+	void setAngle(uint8_t degrees);
 
-	void setAngle(uint8_t degrees) {
-		if (degrees > 180)
-			degrees = 180;
-
-		const uint32_t pulseTicks{m_minPulseTicks
-				+ (static_cast<int32_t>(m_maxPulseTicks) - static_cast<int32_t>(m_minPulseTicks)) * degrees / 180};
-		m_pwm.setCompare(pulseTicks);
-	}
-
-	void setPulseTicks(uint32_t pulseTicks) {
-		
-		if (m_maxPulseTicks > m_minPulseTicks) {
-			if (pulseTicks < m_minPulseTicks)
-				pulseTicks = m_minPulseTicks;
-			if (pulseTicks > m_maxPulseTicks)
-				pulseTicks = m_maxPulseTicks;
-		} else {
-			if (pulseTicks > m_minPulseTicks)
-				pulseTicks = m_minPulseTicks;
-			if (pulseTicks < m_maxPulseTicks)
-				pulseTicks = m_maxPulseTicks;
-		}
-
-		m_pwm.setCompare(pulseTicks);
-	}
+	// Устанавливает длительность импульса в тиках таймера для управления сервоприводом.
+	void setCompareTicks(uint32_t pulseTicks);
 
 private:
 	PwmOutput m_pwm;
-	uint32_t m_minPulseTicks;
 	uint32_t m_maxPulseTicks;
+	uint32_t m_minPulseTicks;
 };
 
 #endif /* INC_SERVO_HPP_ */

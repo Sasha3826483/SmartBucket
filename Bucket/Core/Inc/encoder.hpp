@@ -12,7 +12,7 @@ public:
 	Encoder(TIM_HandleTypeDef *htim, uint32_t counterPeriod);
 
 	// Запуск аппаратного квадратурного счётчика и сброс позиции.
-	void init();
+	HAL_StatusTypeDef init();
 
 	// Текущее значение аппаратного счётчика.
 	int32_t count() const;

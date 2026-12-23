@@ -158,20 +158,20 @@ IFilter *g_speedFilters[4]{&g_speedMedianFilters[0], &g_speedMedianFilters[1],
 //-----------------------------------------------------------------------------//
 
 // Моторы робота с указанием таймера, канала ШИМ и пинов управления направлением
-DC_Motor g_dcMotors[]{DC_Motor{&htim1, TIM_CHANNEL_4, AIN1_LF_GPIO_Port, AIN1_LF_Pin,
-                       AIN2_LF_GPIO_Port, AIN2_LF_Pin},
+DC_Motor g_dcMotors[]{  DC_Motor{&htim1, TIM_CHANNEL_4, AIN1_LF_GPIO_Port, AIN1_LF_Pin,
+                        AIN2_LF_GPIO_Port, AIN2_LF_Pin},
 
-                 DC_Motor{&htim1, TIM_CHANNEL_3, AIN1_RF_GPIO_Port, AIN1_RF_Pin,
-                       AIN2_RF_GPIO_Port, AIN2_RF_Pin},
+                        DC_Motor{&htim1, TIM_CHANNEL_3, AIN1_RF_GPIO_Port, AIN1_RF_Pin,
+                        AIN2_RF_GPIO_Port, AIN2_RF_Pin},
 
-                 DC_Motor{&htim1, TIM_CHANNEL_2, AIN1_LB_GPIO_Port, AIN1_LB_Pin,
-                       AIN2_LB_GPIO_Port, AIN2_LB_Pin},
+                        DC_Motor{&htim1, TIM_CHANNEL_2, AIN1_LB_GPIO_Port, AIN1_LB_Pin,
+                        AIN2_LB_GPIO_Port, AIN2_LB_Pin},
 
-                 DC_Motor{&htim1, TIM_CHANNEL_1, AIN1_RB_GPIO_Port, AIN1_RB_Pin,
-                       AIN2_RB_GPIO_Port, AIN2_RB_Pin}};
+                        DC_Motor{&htim1, TIM_CHANNEL_1, AIN1_RB_GPIO_Port, AIN1_RB_Pin,
+                        AIN2_RB_GPIO_Port, AIN2_RB_Pin}  };
 
 // Серво-привод
-Servo g_servo{PwmOutput{&htim10, TIM_CHANNEL_1}, SERVO_MAX_PULSE_TICKS,
+Servo g_servo{&htim10, TIM_CHANNEL_1, SERVO_MAX_PULSE_TICKS,
               SERVO_MIN_PULSE_TICKS};
 
 // Энкодеры и ПИД-регуляторы моторов
@@ -487,7 +487,9 @@ void cpp_main(void) {
   for (uint8_t i = 0; i < 4; ++i) {
     if (g_dcMotors[i].init() != HAL_OK)
       Error_Handler();
-    g_encoders[i].init();
+    
+    if (g_encoders[i].init() != HAL_OK)
+      Error_Handler();
   }
 
   // Инициализация сервопривода

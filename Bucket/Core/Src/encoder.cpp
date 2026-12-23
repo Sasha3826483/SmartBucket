@@ -4,15 +4,22 @@ Encoder::Encoder(TIM_HandleTypeDef *htim, uint32_t counterPeriod) :
 		m_htim{htim}, m_counterPeriod{counterPeriod}, m_previousCount{0} {
 }
 
-void Encoder::init() {
-	HAL_TIM_Encoder_Start(m_htim, TIM_CHANNEL_ALL);
+// Запуск аппаратного квадратурного счётчика и сброс позиции.
+HAL_StatusTypeDef Encoder::init() {
+	const HAL_StatusTypeDef status{HAL_TIM_Encoder_Start(m_htim, TIM_CHANNEL_ALL)};
+	if (status != HAL_OK)
+		return status;
+
 	reset();
+	return HAL_OK;
 }
 
+// Текущее значение аппаратного счётчика.
 int32_t Encoder::count() const {
 	return static_cast<int32_t>(__HAL_TIM_GET_COUNTER(m_htim));
 }
 
+// Число отсчётов с предыдущего вызова.
 int32_t Encoder::readDelta() {
 	// Получаем текущее значение счетчика энкодера
 	uint32_t currentCount = __HAL_TIM_GET_COUNTER(m_htim);
@@ -36,6 +43,7 @@ int32_t Encoder::readDelta() {
 	return static_cast<int32_t>(delta);
 }
 
+// Сброс счётчика и внутренней точки отсчёта.
 void Encoder::reset() {
 	__HAL_TIM_SET_COUNTER(m_htim, 0);
 	m_previousCount = 0;

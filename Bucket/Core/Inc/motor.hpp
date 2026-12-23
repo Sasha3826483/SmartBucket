@@ -37,7 +37,7 @@ public:
 	void stop();
 
 private:
-	PwmOutput m_pwm;
+	PwmOutput m_pwm; // Объект для управления ШИМ
 
 	GPIO_TypeDef *m_dirPort1;
 	uint16_t m_dirPin1;
