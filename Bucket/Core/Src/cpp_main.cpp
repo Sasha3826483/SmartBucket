@@ -7,6 +7,7 @@
 #include "servo.hpp"
 // #include "mlx90614.hpp"
 // #include "testSensor.hpp"
+#include <array> // Массивы фиксированного размера (std::array)
 #include <stdint.h> // Типы данных с фиксированной шириной
 
 
@@ -26,9 +27,6 @@ extern TIM_HandleTypeDef htim3; // LF
 extern TIM_HandleTypeDef htim4; // RB
 
 //-----------------------------------------------------------------------------//
-
-
-//-----------------------------------------------------------------------------//
 // Периферия
 //-----------------------------------------------------------------------------//
 
@@ -42,15 +40,13 @@ extern SPI_HandleTypeDef hspi1; // Luckfox
 // extern I2C_HandleTypeDef hi2c1;
 
 //-----------------------------------------------------------------------------//
-
-
-//-----------------------------------------------------------------------------//
 // Глобальные константы
 //-----------------------------------------------------------------------------//
 
 constexpr uint8_t g_UART_FRAME_START_1{0xAA}; // Первый байт синхрометки UART-кадра
 constexpr uint8_t g_UART_FRAME_START_2{0x55}; // Второй байт синхрометки UART-кадра
 constexpr uint8_t g_UART_COMMAND_PAYLOAD_SIZE{4}; // Размер полезной нагрузки команды UART от ESP32
+
 constexpr uint8_t g_UART_TELEMETRY_FRAME_TYPE{0x20}; // Тип UART-кадра телеметрии для ESP32
 constexpr uint8_t g_UART_TELEMETRY_PAYLOAD_SIZE{10}; // Размер полезной нагрузки UART-телеметрии
 constexpr uint8_t g_UART_TELEMETRY_FRAME_SIZE{15}; // Полный размер UART-кадра телеметрии
@@ -63,8 +59,6 @@ constexpr float g_PID_OUTPUT_GAIN_SCALE{100.0f / g_MAX_SPEED}; // Масштаб
 constexpr uint32_t SERVO_MIN_PULSE_TICKS{500}; // Минимальное значение ШИМ для сервопривода в тиках таймера (соответствует 0 градусам)
 constexpr uint32_t SERVO_MAX_PULSE_TICKS{2450}; // Максимальное значение ШИМ для сервопривода в тиках таймера (соответствует 180 градусам)
 constexpr uint32_t SERVO_INITIAL_PULSE_TICKS{1500}; // Начальное значение ШИМ для сервопривода в тиках таймера (соответствует 90 градусам)
-//-----------------------------------------------------------------------------//
-
 
 //-----------------------------------------------------------------------------//
 // Перечисления и структуры
@@ -92,9 +86,6 @@ enum class MotorPosition : uint8_t { LF, RF, LB, RB };
 constexpr uint8_t motorIndex(MotorPosition position) {
   return static_cast<uint8_t>(position);
 }
-
-//-----------------------------------------------------------------------------//
-
 
 //-----------------------------------------------------------------------------//
 // Глобальные переменные
@@ -135,9 +126,6 @@ float g_Ki{15.0f * g_PID_OUTPUT_GAIN_SCALE};
 float g_Kd{0.01f * g_PID_OUTPUT_GAIN_SCALE};
 
 //-----------------------------------------------------------------------------//
-
-
-//-----------------------------------------------------------------------------//
 // Фильтры
 //-----------------------------------------------------------------------------//
 
@@ -151,10 +139,7 @@ IFilter *g_speedFilters[4]{&g_speedMedianFilters[0], &g_speedMedianFilters[1],
                            &g_speedMedianFilters[2], &g_speedMedianFilters[3]};
 
 //-----------------------------------------------------------------------------//
-
-
-//-----------------------------------------------------------------------------//
-// Объекты периферии и исполнительных механизмов
+// Объекты периферии и исполнительные механизмы
 //-----------------------------------------------------------------------------//
 
 // Моторы робота с указанием таймера, канала ШИМ и пинов управления направлением
@@ -191,6 +176,25 @@ PIDController g_motorPidControllers[4]{
 
 //-----------------------------------------------------------------------------//
 
+// Функция для декодирования 8-битовых масок
+std::array<bool, 8> decodeUartCommandFlags(uint8_t mask) {
+  std::array<bool, 8> flags{};
+  for (uint8_t bit = 0; bit < 8; ++bit) {
+    flags[bit] = (mask & (1U << bit)) != 0;
+  }
+  return flags;
+}
+
+// Функция для кодирования 8-битовых масок
+uint8_t encodeUartCommandFlags(const std::array<bool, 8>& options) {
+  uint8_t mask = 0;
+  for (uint8_t bit = 0; bit < options.size(); ++bit) {
+    if (options.at(bit)) {
+      mask |= static_cast<uint8_t>(1U << bit);
+    }
+  }
+  return mask;
+}
 
 // Функция для ограничения значения в заданном диапазоне
 float clampValue(float value, float minValue, float maxValue) {
@@ -199,22 +203,6 @@ float clampValue(float value, float minValue, float maxValue) {
   if (value < minValue)
     return minValue;
   return value;
-}
-
-// Задаёт направление и коэффициент заполнения ШИМ в диапазоне -100..100%.
-void applyMotorDutyCycle(DC_Motor &dcMotor, int16_t signedDutyCyclePercent) {
-  signedDutyCyclePercent =
-      clampValue(signedDutyCyclePercent, int16_t{-100}, int16_t{100});
-
-  if (signedDutyCyclePercent > 0) {
-    dcMotor.setDirection(MotorDirection::FORWARD);
-    dcMotor.setDutyCyclePercent(static_cast<uint8_t>(signedDutyCyclePercent));
-  } else if (signedDutyCyclePercent < 0) {
-    dcMotor.setDirection(MotorDirection::BACKWARD);
-    dcMotor.setDutyCyclePercent(static_cast<uint8_t>(-signedDutyCyclePercent));
-  } else {
-    dcMotor.stop();
-  }
 }
 
 // Обновляет управление моторами по команде движения и измеренной скорости.
@@ -257,18 +245,15 @@ void updateMotorControl() {
   // Вычисляем уставочные скорости каждого мотора в процентах от максимальной скорости на основе команды движения (vx, vy, vz)
   int16_t targetSpeed[4]{}; 
   // Вычисляем уставочные скорости каждого мотора с учетом кинематики mecanum-колес в процентах от максимальной скорости
-  targetSpeed[motorIndex(MotorPosition::LF)] =
-      g_motion.vy + g_motion.vx - g_motion.vz;
-  targetSpeed[motorIndex(MotorPosition::RF)] =
-      g_motion.vy - g_motion.vx + g_motion.vz;
-  targetSpeed[motorIndex(MotorPosition::LB)] =
-      g_motion.vy - g_motion.vx - g_motion.vz;
-  targetSpeed[motorIndex(MotorPosition::RB)] =
-      g_motion.vy + g_motion.vx + g_motion.vz;
+  targetSpeed[motorIndex(MotorPosition::LF)] = g_motion.vy + g_motion.vx - g_motion.vz;
+  targetSpeed[motorIndex(MotorPosition::RF)] = g_motion.vy - g_motion.vx + g_motion.vz;
+  targetSpeed[motorIndex(MotorPosition::LB)] = g_motion.vy - g_motion.vx - g_motion.vz;
+  targetSpeed[motorIndex(MotorPosition::RB)] = g_motion.vy + g_motion.vx + g_motion.vz;
 
   // Преобразуем уставочные скорости в об/мин для ПИД-регулятора и сбрасываем фильтры, если уставка равна нулю
   float targetSpeedForPID[4]{};
   
+  // Переводим проценты в об/мин
   for (uint8_t i = 0; i < 4; ++i) {
     targetSpeedForPID[i] = (float(targetSpeed[i]) / 100) * g_MAX_SPEED;
     if (targetSpeedForPID[i] == 0.0f)
@@ -276,31 +261,36 @@ void updateMotorControl() {
   }
 
   // Вычисляем выход ПИД-регулятора для каждого мотора в процентах ШИМ
-  float pidDutyCyclePercentOutput[4]{};
+  float pidDutyCyclePercentOutput[4]{
+    g_motorPidControllers[motorIndex(MotorPosition::LF)].update(
+        targetSpeedForPID[motorIndex(MotorPosition::LF)],
+        measureSpeed[motorIndex(MotorPosition::LF)], controlDtSeconds),
 
-  pidDutyCyclePercentOutput[motorIndex(MotorPosition::LF)] =
-      g_motorPidControllers[motorIndex(MotorPosition::LF)].update(
-          targetSpeedForPID[motorIndex(MotorPosition::LF)],
-          measureSpeed[motorIndex(MotorPosition::LF)], controlDtSeconds);
+    g_motorPidControllers[motorIndex(MotorPosition::RF)].update(
+        targetSpeedForPID[motorIndex(MotorPosition::RF)],
+        measureSpeed[motorIndex(MotorPosition::RF)], controlDtSeconds),
 
-  pidDutyCyclePercentOutput[motorIndex(MotorPosition::RF)] =
-      g_motorPidControllers[motorIndex(MotorPosition::RF)].update(
-          targetSpeedForPID[motorIndex(MotorPosition::RF)],
-          measureSpeed[motorIndex(MotorPosition::RF)], controlDtSeconds);
+    g_motorPidControllers[motorIndex(MotorPosition::LB)].update(
+        targetSpeedForPID[motorIndex(MotorPosition::LB)],
+        measureSpeed[motorIndex(MotorPosition::LB)], controlDtSeconds),
 
-  pidDutyCyclePercentOutput[motorIndex(MotorPosition::LB)] =
-      g_motorPidControllers[motorIndex(MotorPosition::LB)].update(
-          targetSpeedForPID[motorIndex(MotorPosition::LB)],
-          measureSpeed[motorIndex(MotorPosition::LB)], controlDtSeconds);
-
-  pidDutyCyclePercentOutput[motorIndex(MotorPosition::RB)] =
-      g_motorPidControllers[motorIndex(MotorPosition::RB)].update(
-          targetSpeedForPID[motorIndex(MotorPosition::RB)],
-          measureSpeed[motorIndex(MotorPosition::RB)], controlDtSeconds);
+    g_motorPidControllers[motorIndex(MotorPosition::RB)].update(
+        targetSpeedForPID[motorIndex(MotorPosition::RB)],
+        measureSpeed[motorIndex(MotorPosition::RB)], controlDtSeconds)
+  };
 
   // Применяем вычисленные значения ШИМ к каждому мотору
-  for (uint8_t i = 0; i < 4; ++i)
-    applyMotorDutyCycle(g_dcMotors[i], pidDutyCyclePercentOutput[i]);
+  for (uint8_t i = 0; i < 4; ++i){
+    if (pidDutyCyclePercentOutput[i] > 0) {
+      g_dcMotors[i].setDirection(MotorDirection::FORWARD);
+      g_dcMotors[i].setDutyCyclePercent(static_cast<uint8_t>(pidDutyCyclePercentOutput[i]));
+    } else if (pidDutyCyclePercentOutput[i] < 0) {
+      g_dcMotors[i].setDirection(MotorDirection::BACKWARD);
+      g_dcMotors[i].setDutyCyclePercent(static_cast<uint8_t>(-pidDutyCyclePercentOutput[i]));
+    } else {
+      g_dcMotors[i].stop();
+    }
+  }
 }
 
 // Прерывание таймера для обновления управления и телеметрии, а также сброса ПИД
@@ -324,72 +314,8 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
   }
 }
 
-// Прерывание UART для приема данных от ESP32
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
-  if (huart != &huart2)
-    return;
-
-  uint8_t byte = g_uartRxByte;
-  static uint8_t checksum = 0;
-
-  if (g_uartFrameState == UartFrameState::WaitStart1) {
-    if (byte == g_UART_FRAME_START_1)
-      g_uartFrameState = UartFrameState::WaitStart2;
-  } else if (g_uartFrameState == UartFrameState::WaitStart2) {
-    if (byte == g_UART_FRAME_START_2) {
-      g_uartFrameState = UartFrameState::ReceivePayload;
-      g_uartPayloadIndex = 0;
-      checksum = 0;
-    } else {
-      g_uartFrameState = UartFrameState::WaitStart1;
-    }
-  } else if (g_uartFrameState == UartFrameState::ReceivePayload) {
-    g_uartCommandPayload[g_uartPayloadIndex++] = byte;
-    checksum ^= byte;
-    if (g_uartPayloadIndex == g_UART_COMMAND_PAYLOAD_SIZE)
-      g_uartFrameState = UartFrameState::WaitChecksum;
-  } else {
-    // Проверяем контрольную сумму и валидность команды 
-    if (byte == checksum && g_uartCommandPayload[3] <= 1) {
-      if (!g_controlCommandReady) {
-        // Запрошен ли автоматический режим управления от Luckfox по SPI
-        bool requestedAutoMode = g_uartCommandPayload[3] == 1;
-
-        // Если режим управления изменился, обновляем флаг и команду движения
-        if (!requestedAutoMode || requestedAutoMode != g_autoModeEnabled) {
-          g_pendingAutoModeEnabled = requestedAutoMode;
-
-          // Если включен автоматический режим, обнуляем команду движения
-          if (requestedAutoMode) {
-            g_pendingMotion.vx = 0;
-            g_pendingMotion.vy = 0;
-            g_pendingMotion.vz = 0;
-          } else {
-            // Если включен ручной режим, обновляем команду движения из UART-payload
-            g_pendingMotion.vx = (int8_t)g_uartCommandPayload[0];
-            g_pendingMotion.vy = (int8_t)g_uartCommandPayload[1];
-            g_pendingMotion.vz = (int8_t)-g_uartCommandPayload[2];
-          }
-
-		      // Обновляем тик последнего валидного кадра и устанавливаем флаг готовности кадра
-          g_lastValidCommandTick = HAL_GetTick();
-          g_controlCommandReady = true;
-        }
-      }
-    }
-
-    g_uartFrameState = UartFrameState::WaitStart1; // Возвращаемся к ожиданию начала кадра
-  }
-
-  // Продолжаем принимать следующий байт по UART
-  HAL_UART_Receive_IT(&huart2, &g_uartRxByte, 1);
-}
-
 // Прерывание SPI для завершения обмена данными с Luckfox
 void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
-  if (hspi != &hspi1)
-    return;
-
   g_servoAngleDegrees = g_spiRxBytes[0];
 
   // Если активен режим управления SPI и нет готовой команды, обновляем команду движения из принятых байтов SPI
@@ -402,6 +328,7 @@ void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
   }
 
   g_spiTxBytes[0] = g_autoModeEnabled ? 1U : 0U; // 0 - ручной режим, 1 - автоматический режим
+
   // Запускаем следующий обмен данными по SPI с Luckfox
   HAL_SPI_TransmitReceive_IT(&hspi1, g_spiTxBytes, g_spiRxBytes, 4);
 }
@@ -462,6 +389,68 @@ void sendUartTelemetryFrame() {
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart) {
   if (huart == &huart2)
     g_uartTxBusy = false;
+}
+
+// Прерывание UART для приема данных от ESP32
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
+  if (huart != &huart2)
+    return;
+
+  uint8_t byte = g_uartRxByte;
+  static uint8_t checksum = 0;
+
+  if (g_uartFrameState == UartFrameState::WaitStart1) {
+    if (byte == g_UART_FRAME_START_1)
+      g_uartFrameState = UartFrameState::WaitStart2;
+  } else if (g_uartFrameState == UartFrameState::WaitStart2) {
+    if (byte == g_UART_FRAME_START_2) {
+      g_uartFrameState = UartFrameState::ReceivePayload;
+      g_uartPayloadIndex = 0;
+      checksum = 0;
+    } else {
+      g_uartFrameState = UartFrameState::WaitStart1;
+    }
+  } else if (g_uartFrameState == UartFrameState::ReceivePayload) {
+    g_uartCommandPayload[g_uartPayloadIndex++] = byte;
+    checksum ^= byte;
+    if (g_uartPayloadIndex == g_UART_COMMAND_PAYLOAD_SIZE)
+      g_uartFrameState = UartFrameState::WaitChecksum;
+  } else {
+    // Проверяем контрольную сумму кадра
+    if (byte == checksum) {
+      if (!g_controlCommandReady) {
+        const std::array<bool, 8> requestedFlags =
+          decodeUartCommandFlags(g_uartCommandPayload[3]);
+
+        // Принимаем команду, если робот в ручном режиме или изменились флаги
+        if (!requestedFlags.at(0) || requestedFlags.at(0) != g_autoModeEnabled) {
+
+          g_pendingAutoModeEnabled = requestedFlags.at(0);
+
+          // Если включен автоматический режим, обнуляем команду движения
+          if (requestedFlags.at(0)) {
+            g_pendingMotion.vx = 0;
+            g_pendingMotion.vy = 0;
+            g_pendingMotion.vz = 0;
+          } else {
+            // Если включен ручной режим, обновляем команду движения из UART-payload
+            g_pendingMotion.vx = (int8_t)g_uartCommandPayload[0];
+            g_pendingMotion.vy = (int8_t)g_uartCommandPayload[1];
+            g_pendingMotion.vz = (int8_t)-g_uartCommandPayload[2];
+          }
+
+		      // Обновляем тик последнего валидного кадра и устанавливаем флаг готовности кадра
+          g_lastValidCommandTick = HAL_GetTick();
+          g_controlCommandReady = true;
+        }
+      }
+    }
+
+    g_uartFrameState = UartFrameState::WaitStart1; // Возвращаемся к ожиданию начала кадра
+  }
+
+  // Продолжаем принимать следующий байт по UART
+  HAL_UART_Receive_IT(&huart2, &g_uartRxByte, 1);
 }
 
 // Прерывание АЦП для завершения преобразования

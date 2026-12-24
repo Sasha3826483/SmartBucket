@@ -7,36 +7,42 @@
 #include <ESP8266WebServer.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
+#include <array>
 #define NODEBUG_WEBSOCKETS
 #include <WebSocketsServer.h>
 
-// ======= Wi-Fi =======
-// Параметры подключения к Wi-Fi в режиме станции STA. При неудаче подключения
-// ESP8266 запускает собственную точку доступа (AP) с именем "RobotAP".
-//const char* ssid = "Redmi_9A";
+//-----------------------------------------------------------------------------//
+// При неудаче подключения ESP8266 запускает собственную точку доступа (AP) с 
+// именем "RobotAP".
+//-----------------------------------------------------------------------------//
+
 const char* const g_ssid = "rtk26-28";
 const char* const g_password = "96444335020";
 void debugPrint(const String& message) {
   Serial.println(message);
 }
-constexpr unsigned long g_WIFI_CONNECT_TIMEOUT = 3000; // Время ожидания подключения, мс
 
-// ======= HTTP- и WebSocket-серверы =======
+constexpr unsigned long g_WIFI_CONNECT_TIMEOUT = 15000; // Время ожидания подключения, мс
+
+//-----------------------------------------------------------------------------//
+// HTTP и WebSocket-серверы
+//-----------------------------------------------------------------------------//
+
 ESP8266WebServer g_server(80);
 WebSocketsServer g_webSocket(81);
 
-// ======= Heartbeat / Safety =======
-// Если команда не поступает дольше g_SAFETY_TIMEOUT, отправляется команда остановки.
-constexpr unsigned long g_SAFETY_TIMEOUT = 1000; // ms
-constexpr int16_t g_MAX_COMMAND = 127;
-unsigned long g_lastCommandTime = 0;  // Время получения последней команды, мс
+constexpr unsigned long g_SAFETY_TIMEOUT = 500; // Если команда не поступает дольше g_SAFETY_TIMEOUT, отправляется команда остановки.
+constexpr int16_t g_MAX_COMMAND = 127; // Максимальное значение команды
+unsigned long g_lastCommandTime = 0;  // Время последней команды, мс
 int8_t g_currentVx = 0;
 int8_t g_currentVy = 0;
 int8_t g_currentVz = 0;
-bool g_currentAutoControlEnabled = false;
 bool g_littleFsReady = false;
 
-// ======= UART для связи со STM32 =======
+//-----------------------------------------------------------------------------//
+// Формат кадров UART для телеметрии
+//-----------------------------------------------------------------------------//
+
 constexpr uint8_t g_FRAME_START_1 = 0xAA;
 constexpr uint8_t g_FRAME_START_2 = 0x55;
 constexpr uint8_t g_FRAME_TYPE_TELEMETRY = 0x20;
@@ -53,34 +59,33 @@ struct TelemetryData {
 
 TelemetryData g_latestTelemetry;
 
-// Явный прототип
-void sendTelemetryToClients(const TelemetryData& telemetry);
+//-----------------------------------------------------------------------------//
 
-void sendToStm(int8_t vx, int8_t vy, int8_t vz, bool autoMode) {
-
-  uint8_t payload[4] = {
-    static_cast<uint8_t>(vx),
-    static_cast<uint8_t>(vy),
-    static_cast<uint8_t>(vz),
-    autoMode ? 1 : 0
-  };
-  uint8_t checksum = payload[0] ^ payload[1] ^ payload[2] ^ payload[3];
-
-  Serial.write(g_FRAME_START_1);
-  Serial.write(g_FRAME_START_2);
-  Serial.write(payload, sizeof(payload));
-  Serial.write(checksum);
+// Функция для декодирования 8-битовых масок
+std::array<bool, 8> decodeUartCommandFlags(uint8_t mask) {
+  std::array<bool, 8> flags{};
+  for (uint8_t bit = 0; bit < 8; ++bit) {
+    flags[bit] = (mask & (1U << bit)) != 0;
+  }
+  return flags;
 }
 
-void processMotion(int32_t vx, int32_t vy, int32_t vz) {
-  g_currentVx = static_cast<int8_t>(constrain(vx, -g_MAX_COMMAND, g_MAX_COMMAND));
-  g_currentVy = static_cast<int8_t>(constrain(vy, -g_MAX_COMMAND, g_MAX_COMMAND));
-  g_currentVz = static_cast<int8_t>(constrain(vz, -g_MAX_COMMAND, g_MAX_COMMAND));
-  g_lastCommandTime = millis();
-  sendToStm(g_currentVx, g_currentVy, g_currentVz, g_currentAutoControlEnabled);
+// Функция для кодирования 8-битовых масок
+uint8_t encodeUartCommandFlags(const std::array<bool, 8>& options) {
+  uint8_t mask = 0;
+  for (uint8_t bit = 0; bit < options.size(); ++bit) {
+    if (options.at(bit)) {
+      mask |= static_cast<uint8_t>(1U << bit);
+    }
+  }
+  return mask;
 }
 
-void sendTelemetryToClients(const TelemetryData& telemetry) {
+// Отправка телеметрии клиентам (явный прототип, без него не компилируется, хз почему)
+void sendWebsockTelemetry(const TelemetryData& telemetry);
+
+// Отправка телеметрии клиентам по WebSocket
+void sendWebsockTelemetry(const TelemetryData& telemetry) {
   StaticJsonDocument<192> doc;
   doc["type"] = "telemetry";
   doc["lf"] = telemetry.lf;
@@ -95,7 +100,8 @@ void sendTelemetryToClients(const TelemetryData& telemetry) {
   g_webSocket.broadcastTXT(payload);
 }
 
-void parseTelemetry(uint8_t byte) {
+// Парсер телеметрии из UART
+void receiveUartTelemetryFrame(uint8_t byte) {
   static enum class ParserState : uint8_t {
     WaitStart1,
     WaitStart2,
@@ -164,14 +170,36 @@ void parseTelemetry(uint8_t byte) {
           static_cast<uint16_t>(payload[6]) | (static_cast<uint16_t>(payload[7]) << 8));
         g_latestTelemetry.status = payload[8];
         g_latestTelemetry.angle = payload[9];
-        sendTelemetryToClients(g_latestTelemetry);
+        sendWebsockTelemetry(g_latestTelemetry);
       }
       state = ParserState::WaitStart1;
       break;
   }
 }
 
-// ======= Обработчики HTTP-запросов =======
+// Отправлка данных по UART
+void sendUartCommandFrame(int32_t vx, int32_t vy, int32_t vz, uint8_t autoMode) {
+  g_currentVx = static_cast<int8_t>(constrain(vx, -g_MAX_COMMAND, g_MAX_COMMAND));
+  g_currentVy = static_cast<int8_t>(constrain(vy, -g_MAX_COMMAND, g_MAX_COMMAND));
+  g_currentVz = static_cast<int8_t>(constrain(vz, -g_MAX_COMMAND, g_MAX_COMMAND));
+  g_lastCommandTime = millis();
+
+  uint8_t payload[4] = {
+    static_cast<uint8_t>(g_currentVx),
+    static_cast<uint8_t>(g_currentVy),
+    static_cast<uint8_t>(g_currentVz),
+    autoMode
+  };
+
+  uint8_t checksum = payload[0] ^ payload[1] ^ payload[2] ^ payload[3];
+
+  Serial.write(g_FRAME_START_1);
+  Serial.write(g_FRAME_START_2);
+  Serial.write(payload, sizeof(payload));
+  Serial.write(checksum);
+}
+
+// Обработка ошибок монтирования LittleFS
 void sendLittleFsError() {
   g_server.send(503, "text/plain", "LittleFS mount failed; web interface is unavailable");
 }
@@ -194,7 +222,7 @@ void handleRoot() {
   f.close();
 }
 
-// ======= WebSocket =======
+// WebSocket обработчик событий
 void webSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t length) {
   if (type == WStype_TEXT && length > 0) {
     StaticJsonDocument<128> doc;
@@ -207,17 +235,19 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t length
     const int32_t vx = doc["vx"] | 0;
     const int32_t vy = doc["vy"] | 0;
     const int32_t vz = doc["vz"] | 0;
-    if (doc.containsKey("auto")) {
-      g_currentAutoControlEnabled = doc["auto"].as<bool>();
-    }
-    processMotion(vx, vy, vz);
+    const bool autoMode = doc["autoMode"] | false;
+
+    const std::array<bool, 8> options = {autoMode};
+
+    const uint8_t commandFlags{encodeUartCommandFlags(options)};
+
+    sendUartCommandFrame(vx, vy, vz, commandFlags);
     g_webSocket.sendTXT(num, "OK");
   }
 }
 
-// ======= Инициализация =======
+// Инициализация системы
 void setup() {
-
   // Инициализация встроенного светодиода на плате ESP8266.
   pinMode(LED_BUILTIN, OUTPUT); 
   // Выключение встроенного светодиода на плате ESP8266 (HIGH = выключен, LOW = включен).
@@ -264,7 +294,6 @@ void setup() {
   }
 
   // HTTP-сервер отдаёт файлы веб-интерфейса, WebSocket принимает команды:
-  
   // Настройка HTTP-сервера.
   g_server.on("/", HTTP_GET, handleRoot); // Регистрирует обработчик для корневого URL "/", который отдаёт index.html из LittleFS при GET-запросе (handleRoot - функция-обработчик).
   g_server.begin(); // Запуск HTTP-сервера.
@@ -278,19 +307,19 @@ void setup() {
   g_lastCommandTime = millis();
 }
 
-// ======= Главный цикл =======
+// Главный цикл
 void loop() {
   // Обработка HTTP-запросов и WebSocket-соединений.
   g_server.handleClient();
   g_webSocket.loop();
 
   while (Serial.available() > 0) {
-    parseTelemetry(static_cast<uint8_t>(Serial.read()));
+    receiveUartTelemetryFrame(static_cast<uint8_t>(Serial.read()));
   }
 
   // При потере связи остановить робота.
   if (millis() - g_lastCommandTime > g_SAFETY_TIMEOUT) {
     if (g_currentVx != 0 || g_currentVy != 0 || g_currentVz != 0)
-      processMotion(0, 0, 0);
+      sendUartCommandFrame(0, 0, 0, 0);
   }
 }
