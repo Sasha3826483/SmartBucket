@@ -14,15 +14,14 @@ void PIDController::setCoefficients(float kp, float ki, float kd) {
 }
 
 void PIDController::setOutputLimits(float minVal, float maxVal) {
-	this->minOutput = minVal;
-	this->maxOutput = maxVal;
+	minOutput = minVal;
+	maxOutput = maxVal;
 }
 
 void PIDController::setIntegralLimit(float maxVal) {
-	this->maxIntegral = maxVal;
+	maxIntegral = maxVal;
 }
 
-// Предварительное объявление функции clampValue для использования в методе update
 extern float clampValue(float value, float minValue, float maxValue);
 
 float PIDController::update(float setpoint, float actual, float dt)
@@ -74,7 +73,7 @@ float PIDController::getOutputPid() const {
 }
 
 void PIDController::reset() {
-	this->integral = 0.0f;
-	this->prevError = 0.0f;
-	this->outputPid = 0.0f;
+	integral = 0.0f;
+	prevError = 0.0f;
+	outputPid = 0.0f;
 }

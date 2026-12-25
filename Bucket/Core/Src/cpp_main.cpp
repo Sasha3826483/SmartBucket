@@ -9,6 +9,7 @@
 // #include "testSensor.hpp"
 #include <array> // Массивы фиксированного размера (std::array)
 #include <stdint.h> // Типы данных с фиксированной шириной
+#include <cmath>
 
 
 //-----------------------------------------------------------------------------//
@@ -159,7 +160,7 @@ DC_Motor g_dcMotors[]{  DC_Motor{&htim1, TIM_CHANNEL_4, AIN1_LF_GPIO_Port, AIN1_
 Servo g_servo{&htim10, TIM_CHANNEL_1, SERVO_MAX_PULSE_TICKS,
               SERVO_MIN_PULSE_TICKS};
 
-// Энкодеры и ПИД-регуляторы моторов
+// Энкодеры
 Encoder g_encoders[]{
     Encoder{&htim3, 0xFFFFU},     // LF, 0xFFFFU - 16 битный таймер
     Encoder{&htim5, 0xFFFFFFFFU}, // RF, 0xFFFFFFFFU - 32 битный таймер
@@ -167,7 +168,7 @@ Encoder g_encoders[]{
     Encoder{&htim4, 0xFFFFU}      // RB, 0xFFFFU - 16 битный таймер
 };
 
-// ПИД-регуляторы для управления скоростью каждого мотора
+// ПИД-регуляторы для каждого мотора
 PIDController g_motorPidControllers[4]{
     PIDController{g_Kp, g_Ki, g_Kd, -100.0f, 100.0f, 100.0f},
     PIDController{g_Kp, g_Ki, g_Kd, -100.0f, 100.0f, 100.0f},
@@ -254,42 +255,41 @@ void updateMotorControl() {
   float targetSpeedForPID[4]{};
   
   // Переводим проценты в об/мин
-  for (uint8_t i = 0; i < 4; ++i) {
-    targetSpeedForPID[i] = (float(targetSpeed[i]) / 100) * g_MAX_SPEED;
-    if (targetSpeedForPID[i] == 0.0f)
-      g_speedFilters[i]->reset();
-  }
+  // for (uint8_t i = 0; i < 4; ++i) {
+  //   targetSpeedForPID[i] = (float(targetSpeed[i]) / 100) * g_MAX_SPEED;
+  //   if (targetSpeedForPID[i] == 0.0f)
+  //     g_speedFilters[i]->reset();
+  // }
 
   // Вычисляем выход ПИД-регулятора для каждого мотора в процентах ШИМ
   float pidDutyCyclePercentOutput[4]{
     g_motorPidControllers[motorIndex(MotorPosition::LF)].update(
-        targetSpeedForPID[motorIndex(MotorPosition::LF)],
+        // targetSpeedForPID[motorIndex(MotorPosition::LF)],
+        targetSpeed[motorIndex(MotorPosition::LF)],
         measureSpeed[motorIndex(MotorPosition::LF)], controlDtSeconds),
 
     g_motorPidControllers[motorIndex(MotorPosition::RF)].update(
-        targetSpeedForPID[motorIndex(MotorPosition::RF)],
+        // targetSpeedForPID[motorIndex(MotorPosition::RF)],
+        targetSpeed[motorIndex(MotorPosition::RF)],
         measureSpeed[motorIndex(MotorPosition::RF)], controlDtSeconds),
 
     g_motorPidControllers[motorIndex(MotorPosition::LB)].update(
-        targetSpeedForPID[motorIndex(MotorPosition::LB)],
+        // targetSpeedForPID[motorIndex(MotorPosition::LB)],
+        targetSpeed[motorIndex(MotorPosition::LB)],
         measureSpeed[motorIndex(MotorPosition::LB)], controlDtSeconds),
 
     g_motorPidControllers[motorIndex(MotorPosition::RB)].update(
-        targetSpeedForPID[motorIndex(MotorPosition::RB)],
+        // targetSpeedForPID[motorIndex(MotorPosition::RB)],
+        targetSpeed[motorIndex(MotorPosition::RB)],
         measureSpeed[motorIndex(MotorPosition::RB)], controlDtSeconds)
   };
 
   // Применяем вычисленные значения ШИМ к каждому мотору
   for (uint8_t i = 0; i < 4; ++i){
-    if (pidDutyCyclePercentOutput[i] > 0) {
-      g_dcMotors[i].setDirection(MotorDirection::FORWARD);
-      g_dcMotors[i].setDutyCyclePercent(static_cast<uint8_t>(pidDutyCyclePercentOutput[i]));
-    } else if (pidDutyCyclePercentOutput[i] < 0) {
+    pidDutyCyclePercentOutput[i] > 0 ?
+      g_dcMotors[i].setDirection(MotorDirection::FORWARD) :
       g_dcMotors[i].setDirection(MotorDirection::BACKWARD);
-      g_dcMotors[i].setDutyCyclePercent(static_cast<uint8_t>(-pidDutyCyclePercentOutput[i]));
-    } else {
-      g_dcMotors[i].stop();
-    }
+    g_dcMotors[i].setDutyCyclePercent(static_cast<uint8_t>(abs(pidDutyCyclePercentOutput[i])));
   }
 }
 
